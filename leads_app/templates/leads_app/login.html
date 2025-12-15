@@ -1,0 +1,26 @@
+{% extends "leads_app/base.html" %}
+
+{% block content %}
+<div style="display:flex; justify-content:center; align-items:center; min-height:70vh;">
+  <div style="width:320px; padding:20px; border:1px solid #e0e0e0; border-radius:10px; background:#ffffff;">
+    <h2 style="margin-top:0; margin-bottom:12px; font-size:20px; text-align:center;">
+      CRM Login
+    </h2>
+
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="id_username" style="font-weight:600; font-size:13px;">Username</label>
+        <input type="text" name="username" id="id_username" class="form-control" required>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="id_password" style="font-weight:600; font-size:13px;">Password</label>
+        <input type="password" name="password" id="id_password" class="form-control" required>
+      </div>
+      <button type="submit" class="action-btn" style="width:100%; padding:8px 0;">
+        Log in
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

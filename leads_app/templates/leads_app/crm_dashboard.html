@@ -1,0 +1,1924 @@
+{% extends "leads_app/base.html" %}
+
+{% block content %}
+<div style="display:flex; gap:0; height:100vh; overflow:hidden;">
+
+  {% if user.userprofile.role == "QUOTATION" %}
+
+      <!-- ===================== QUOTATION PANEL ===================== -->
+      <aside style=" width:260px;  padding:12px;  background:#f7f9fc;  border-right:1px solid #e5e5e5;  height:100vh;  position:fixed;  left:0;  top:0;  overflow-y:auto;  z-index:100;  ">
+        <h3 style="margin:6px 0 12px 0;">Quotation Panel</h3>
+        <nav style="display:flex; flex-direction:column; gap:8px;">
+
+          <a href="{% url 'qreq_dashboard' %}"
+             class="action-btn"
+             style="background:#2c3e50; color:#fff;"> 
+             QTN Dashboard
+          </a>
+
+          <a href="{% url 'crm_dashboard' %}"
+             class="action-btn"
+             style="background:#dfe6e9; color:#2d3436;">
+             My Quotation Dashboard
+          </a>
+
+        </nav>
+      </aside>
+
+  {% else %}
+
+      <!-- ===================== NORMAL CRM PANEL (for CRM/SM/Admin) ===================== -->
+      <aside style="width:260px; padding:12px; background:#f7f9fc;
+              border-right:1px solid #e5e5e5;
+              height:calc(100vh - 60px);
+              position:fixed; left:0; top:60px;
+              overflow-y:auto; z-index:100;">
+        <nav style="display:flex; flex-direction:column; gap:8px;">
+          <a href="#main" class="action-btn"
+                          style="background:#2c3e50; color:#fff;">Main Page</a>
+          <a href="#sr" class="action-btn"
+                        style="background:#2c3e50; color:#fff;">Service Request Status</a>
+          <a href="#leadrep" class="action-btn"
+                             style="background:#2c3e50; color:#fff;">Lead Report</a>
+          <a href="#qreq" class="action-btn"
+                          style="background:#2c3e50; color:#fff;">Spare Qtn Req</a>
+          <a href="#report" class="action-btn"
+                            style="background:#2c3e50; color:#fff;">Report</a>
+        </nav>
+      </aside>
+
+  {% endif %}
+
+  <!-- MAIN CONTENT always on right -->
+  <section id="crm-main-content"
+           style="
+             flex:1;
+             margin-left:260px;
+             padding:16px;
+             padding-top:120px;      
+             height:100vh;          
+             overflow-y:auto;        
+             box-sizing:border-box;
+           ">
+
+    <!-- FILTER BAR (FIXED) -->
+    <form method="get"
+          style="
+            position:fixed;
+            top:60px;            
+            left:260px;
+            right:0;
+            z-index:2000;
+            background:#ffffff;
+            padding:10px 16px;
+            border-bottom:1px solid #e5e7eb;
+            box-shadow:0 1px 4px rgba(0,0,0,0.08);
+          ">
+
+      <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end;">
+
+        <!-- TEAM FILTER -->
+        <div style="min-width:160px;">
+          <label style="font-size:11px; font-weight:700; color:#475569;">Team</label>
+          <select name="team" class="form-control" style="font-size:12px;">
+            <option value="">All Teams</option>
+            {% for t in all_teams %}
+            <option value="{{ t.name }}" {% if sel_team == t.name %}selected{% endif %}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- ENQ FOR -->
+        <div style="min-width:160px;">
+          <label style="font-size:11px; font-weight:700; color:#475569;">Enquiry For</label>
+          <select name="enq_for" class="form-control" style="font-size:12px;">
+            <option value="">All</option>
+            {% for v in enq_for_options %}
+            <option value="{{ v }}" {% if sel_enq_for == v %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- STATE -->
+        <div style="min-width:150px;">
+          <label style="font-size:11px; font-weight:700; color:#475569;">State</label>
+          <input name="state" class="form-control" value="{{ filters.state_like }}" placeholder="Type state"
+                 style="font-size:12px;">
+        </div>
+
+        <!-- AGE BUCKET -->
+        <div style="min-width:220px;">
+          <label style="font-size:11px; font-weight:700; color:#475569;">Age Bucket</label>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px; font-size:12px;">
+            <label><input type="checkbox" name="age" value="UNDER1" {% if 'UNDER1' in sel_ages %}checked{% endif %}> <span>Under 1 Year</span></label>
+            <label><input type="checkbox" name="age" value="BETWEEN1_3" {% if 'BETWEEN1_3' in sel_ages %}checked{% endif %}> <span>1–3 Years</span></label>
+            <label><input type="checkbox" name="age" value="OVER3" {% if 'OVER3' in sel_ages %}checked{% endif %}> <span>3+ Years</span></label>
+          </div>
+        </div>
+
+        <!-- DATE RANGE -->
+        <div>
+          <label style="font-size:11px; font-weight:700; color:#475569;">From</label>
+          <input type="date" name="from" class="form-control" value="{{ filters.date_from }}" style="font-size:12px;">
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:700; color:#475569;">To</label>
+          <input type="date" name="to" class="form-control" value="{{ filters.date_to }}" style="font-size:12px;">
+        </div>
+
+        <!-- SEARCH -->
+        <div style="flex:1;">
+          <label style="font-size:11px; font-weight:700; color:#475569;">Search (ENQNO / Mobile)</label>
+          <input name="q" class="form-control" value="{{ q }}" placeholder="SER-99 / 98xxxx"
+                 style="font-size:12px;">
+        </div>
+
+        <!-- APPLY BUTTON -->
+        <div>
+          <button class="action-btn" style="padding:7px 16px; font-size:12px; margin-top:2px;">
+            Apply
+          </button>
+        </div>
+
+      </div>
+
+    </form>
+
+    <!-- CHARTS SECTION -->
+    <div style="display:grid; grid-template-columns: 1.5fr 0.8fr; gap:15px; margin-top:15px;">
+      <!-- Bar -->
+      <div class="card" style="background:#f3f1f8; border:2px solid #c7c5d1; padding:6px; border-radius:8px; height:450px; position:relative; overflow:hidden;">
+        <h4 style="margin:0px 0 0px; font-weight:500; font-size:15px;">Team-wise Leads</h4>
+        <canvas id="teamBar" style="position:absolute; inset:18px 10px 10px 10px;"></canvas>
+      </div>
+      <!-- Donut (legend kept inside) -->
+      <div class="card"
+           style="background:#f3f1f8; border:2px solid #c7c5d1; padding:8px; border-radius:8px;
+                  height:450px; position:relative; overflow:hidden;">
+        <h4 style="margin:4px 0 6px; font-weight:600; font-size:13px;">Client Age Buckets</h4>
+        <!-- extra bottom inset so legend has room inside the card -->
+        <canvas id="ageDonut" style="position:absolute; inset:30px 8px 84px 8px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Active filters pill -->
+    <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+
+      {% if sel_team %}
+        <span style="background:#e0f2fe;border:1px solid #7dd3fc;
+                     padding:4px 10px;border-radius:999px;font-size:11px;">
+          Team: {{ sel_team }}
+        </span>
+      {% endif %}
+
+      {% for a in sel_ages %}
+        <span style="background:#fef9c3;border:1px solid #fde68a;
+                     padding:4px 10px;border-radius:999px;font-size:11px;">
+          Age: {{ a }}
+        </span>
+      {% endfor %}
+
+      {% if sel_enq_for %}
+        <span style="background:#ecfdf3;border:1px solid #bbf7d0;
+                     padding:4px 10px;border-radius:999px;font-size:11px;">
+          Enq For: {{ sel_enq_for }}
+        </span>
+      {% endif %}
+
+      {% if sel_team or sel_ages or sel_enq_for %}
+        <a class="action-btn"
+           style="font-size:11px; padding:4px 10px;"
+           href="{{ request.path }}?{% if q %}q={{ q }}&{% endif %}
+                                {% if filters.state_like %}state={{ filters.state_like }}&{% endif %}
+                                {% if filters.date_from %}from={{ filters.date_from }}&{% endif %}
+                                {% if filters.date_to %}to={{ filters.date_to }}&{% endif %}
+                                {% if per_page %}per_page={{ per_page }}{% endif %}">
+          Reset filters
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- MAIN PAGE TABLE -->
+    <div id="main" style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+        <h2 style="margin:0;">My Assigned Leads</h2>
+        <div style="font-size:12px; color:#555; text-align:right;">
+          <div>
+            Showing {{ start_index }}–{{ end_index }} of {{ total_leads }} leads
+          </div>
+          <div style="margin-top:2px;">
+            <button type="button"
+                    class="action-btn"
+                    style="padding:2px 8px; font-size:11px; {% if page <= 1 %}opacity:.4;pointer-events:none;{% endif %}"
+                    onclick="goWithParam('page', {{ page|add:'-1' }})">
+              Prev
+            </button>
+            <span style="margin:0 4px;">Page {{ page }} / {{ total_pages }}</span>
+            <button type="button"
+                    class="action-btn"
+                    style="padding:2px 8px; font-size:11px; {% if page >= total_pages %}opacity:.4;pointer-events:none;{% endif %}"
+                    onclick="goWithParam('page', {{ page|add:'1' }})">
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>ENQNO</th>
+            <th>TEAM</th>
+            <th>NAME</th>
+            <th>CITY</th>
+            <th>STATE</th>
+            <th>MOBILE</th>
+            <th>DISP. DATE</th>
+            <th>TYPE</th>
+            <th style="width:34%;">UPDATES / LATEST / HISTORY</th>
+            <th style="width:25%;">
+              {% if user.userprofile.role == "QUOTATION" %}
+                QTN ACTION
+              {% else %}
+                ESCALATE ACTIONS
+              {% endif %}
+            </th>
+            <th class="status-col">STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in leads %}
+          <tr>
+            <td>{{ forloop.counter }}.</td>
+            <td>
+              <span class="enq-scope"
+                    data-lead="{{ l.id }}"
+                    ondblclick="openScope(this.dataset.lead)"
+                    title="Double-click to view Scope">
+                {{ l.enq_no }}
+              </span>
+            </td>
+            <td>{% if l.team %}{{ l.team.name }}{% else %}-{% endif %}</td>
+            <td>{{ l.name }}</td>
+            <td>{{ l.city }}</td>
+            <td>{{ l.state }}</td>
+            <td>{{ l.mobile }}</td>
+            <td>{{ l.disp_date }}</td>
+            <td>{{ l.type }}</td>
+
+            <!-- UPDATES / LATEST / HISTORY -->
+            <td style="font-size:12px;">
+
+              <div style="border:1px solid #e5ecff;
+                          border-radius:6px; padding:6px 8px; margin-bottom:6px;
+                          background:#f7f9ff;">
+
+                {% with last=l.interactions.all.0 %}
+                  {% if last %}
+                    <span style="font-size:11px; font-weight:600;">
+                      {{ last.created_by.get_full_name|default:last.created_by.username }}
+                    </span>
+                    <span style="font-size:10px; color:#666;">
+                      • {{ last.timestamp|date:"d M Y, h:i A" }}
+                    </span>
+                    <div style="font-size:11px; margin-top:2px;">
+                      {{ last.remarks }}
+                    </div>
+                  {% else %}
+                    <em style="font-size:11px; color:#777;">No updates yet</em>
+                  {% endif %}
+                {% endwith %}
+              </div>
+
+              <form method="post"
+                    action="{% url 'update_status' lead_id=l.id %}"
+                    style="display:flex; gap:6px; align-items:flex-start; flex-wrap:wrap;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="NOTE">
+
+                <textarea name="remarks"
+                          class="form-control"
+                          rows="2"
+                          placeholder="Write an update…"
+                          style="min-width:220px; font-size:11px; resize:vertical;"
+                          required></textarea>
+
+                <button type="submit"
+                        class="action-btn"
+                        style="background:#16a050; padding:6px 10px; height:32px;">
+                  Add Update
+                </button>
+
+                <button type="button"
+                        class="action-btn"
+                        style="margin-left:auto; height:32px;"
+                        onclick="toggleHist({{ l.id }})">
+                  View History
+                </button>
+              </form>
+
+            </td>
+
+            <!-- ESCALATE ACTIONS -->
+            <td>
+              {% if l.id %}
+                {% if user.userprofile.role == "QUOTATION" %}
+
+                  <!-- Quotation user: sirf QTN -->
+                  <button type="button"
+                          class="action-btn"
+                          style="margin:2px;"
+                          onclick="openQtnModal({{ l.id }}, '{{ l.enq_no|escapejs }}')">
+                    QTN
+                  </button>
+
+                {% else %}
+
+                  <!-- Service Request -->
+                  <button type="button"
+                          class="action-btn"
+                          style="margin:2px;"
+                          onclick="openSr({{ l.id }})">
+                    Service Request
+                  </button>
+
+                  <!-- Data Update (popup) -->
+                  <button type="button"
+                          class="action-btn"
+                          style="margin:2px;"
+                          onclick="openDataUpdate('{{ l.id }}', '{{ l.sheet_client_status|default_if_none:''|escapejs }}')">
+                    Data Update
+                  </button>
+
+                  <!-- New Enq – open popup -->
+                  <button type="button"
+                          class="action-btn"
+                          style="margin:2px;"
+                          onclick="openNewEnq('{{ l.id }}',
+                                              '{{ l.name|escapejs }}',
+                                              '{{ l.city|escapejs }}',
+                                              '{{ l.state|escapejs }}')">
+                    New Enq
+                  </button>
+                  <!-- QTN (CRM se QTN team) -->
+                  <button type="button"
+                          class="action-btn"
+                          style="margin:2px;"
+                          onclick="openQtnModal({{ l.id }}, '{{ l.enq_no|escapejs }}')">
+                    QTN
+                  </button>
+
+                {% endif %}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+
+            <!-- STATUS -->
+            <td>
+                {% if l.escalation_status %}
+                    {{ l.escalation_status }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+          </tr>
+
+          <!-- HISTORY ROW -->
+          <tr id="hist-{{ l.id }}" style="display:none; background:#fafafa;">
+            <td colspan="13" style="padding:10px 12px;">
+              <div style="font-weight:600; margin-bottom:6px;">Updates History — {{ l.enq_no }}</div>
+              <div style="max-height:180px; overflow:auto; border:1px solid #eee; border-radius:8px; padding:8px;">
+                {% if l.interactions.all %}
+                  <ul style="margin:0; padding-left:16px;">
+                    {% for it in l.interactions.all %}
+                    <li style="margin-bottom:6px; font-size:12px;">
+                      {% if it.created_by %}
+                        <b>{{ it.created_by.get_full_name|default:it.created_by.username }}</b>
+                      {% else %}
+                        <b>System</b>
+                      {% endif %}
+                      <span style="color:#666;"> • {{ it.timestamp|date:"d M Y, h:i A" }}</span>
+                      <div style="margin-top:2px;">{{ it.remarks }}</div>
+                    </li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <em style="font-size:12px;">No history found.</em>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+
+
+          <style>
+            .scope-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9999}
+            .scope-card{width:min(1100px,96vw);max-height:90vh;background:#fff;border-radius:12px;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+            .scope-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #eee;background:#f7f7f9}
+            .scope-head h3{margin:0;font-size:18px;letter-spacing:.5px}
+            .scope-close{border:0;background:#e74c3c;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer}
+            .badge{padding:3px 8px;border-radius:14px;font-size:12px}
+            .badge-done{background:#2e7d32;color:#fff}
+            .badge-hold{background:#fb8c00;color:#fff}
+            .badge-cancel{background:#c62828;color:#fff}
+            .badge-proc{background:#0288d1;color:#fff}
+            .badge-pend{background:#fbc02d;color:#000}
+          </style>
+
+          <div id="scopeModal" class="scope-modal" onclick="if(event.target===this) closeScope()">
+            <div class="scope-card">
+              <div class="scope-head">
+                <h3>SCOPE OF SUPPLY</h3>
+                <button class="scope-close" onclick="closeScope()">Close</button>
+              </div>
+              <div id="scopeBody" style="padding:10px 12px;"></div>
+            </div>
+          </div>
+
+          <script>
+            function openScope(id){
+              fetch(`/lead/${id}/scope/`, {headers:{'X-Requested-With':'XMLHttpRequest'}})
+                .then(r=>r.text())
+                .then(html=>{
+                  document.getElementById('scopeBody').innerHTML = html;
+                  document.getElementById('scopeModal').style.display='flex';
+                })
+                .catch(()=>{
+                  document.getElementById('scopeBody').innerHTML='<p style="padding:12px">Failed to load.</p>';
+                  document.getElementById('scopeModal').style.display='flex';
+                });
+            }
+            function closeScope(){ document.getElementById('scopeModal').style.display='none'; }
+            document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeScope(); });
+          </script>
+        
+          <div id="srModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);align-items:center;justify-content:center;z-index:9999;">
+            <div style="background:#fff;width:min(900px,96vw);max-height:90vh;overflow:auto;padding:16px;border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h3 style="margin:0;">Service Request</h3>
+                <button onclick="closeSrModal()" class="action-btn" style="background:#e74c3c;color:#fff;">Close</button>
+              </div>
+              <div id="srBody"></div>
+            </div>
+          </div>
+
+          <script>
+          async function openSr(leadId){
+            const m = document.getElementById('srModal');
+            const b = document.getElementById('srBody');
+            b.innerHTML = "Loading…";
+            m.style.display = "flex";
+            const r = await fetch(`/lead/${leadId}/service-request/`);
+            b.innerHTML = await r.text();
+          }
+          function closeSrModal(){
+            document.getElementById('srModal').style.display='none';
+          }
+          </script>
+
+          <!-- ========================= FINAL QTN MODAL (WORKING) ========================= -->
+          <div id="qtnModal"
+               class="scope-modal"
+               onclick="if(event.target===this) closeQtnModal()">
+
+            <div class="scope-card">
+              <div class="scope-head">
+                <h3 id="qtnTitle">Spare QTN Request</h3>
+                <button type="button"
+                        class="scope-close"
+                        onclick="closeQtnModal()">
+                  Close
+                </button>
+              </div>
+
+              <form id="qtnForm"
+                    method="post"
+                    style="padding:14px 18px;">
+                {% csrf_token %}
+
+                <input type="hidden" name="lead_id" id="qtnLeadId">
+
+                <label style="font-weight:600; font-size:12px;">Select QTN Type</label>
+                <select name="qtn_category"
+                        id="qtnType"
+                        class="form-control"
+                        required
+                        style="font-size:12px; margin-bottom:10px;">
+                  <option value="">Select…</option>
+                  <option value="RO">RO</option>
+                  <option value="PACKAGING">Packaging</option>
+                  <option value="LAB">Lab</option>
+                </select>
+
+                <label style="font-weight:600; font-size:12px;">Remarks</label>
+                <textarea name="remarks"
+                          id="qtnRemarks"
+                          rows="3"
+                          class="form-control"
+                          placeholder="Write QTN details…"
+                          style="font-size:12px;"></textarea>
+
+                <div style="text-align:right; margin-top:12px;">
+                  <button type="button"
+                          class="action-btn"
+                          onclick="closeQtnModal()"
+                          style="background:#7f8c8d; margin-right:6px;">
+                    Cancel
+                  </button>
+
+                  <button type="submit"
+                          class="action-btn"
+                          style="background:#2c3e50; color:#fff;">
+                    Submit QTN
+                  </button>
+                </div>
+
+              </form>
+            </div>
+          </div>
+
+          <script>
+            function openQtnModal(leadId, enqNo) {
+                const modal = document.getElementById("qtnModal");
+                const title = document.getElementById("qtnTitle");
+                const form  = document.getElementById("qtnForm");
+
+                // Set title dynamically
+                title.textContent = "Spare QTN for " + enqNo;
+
+                // Set correct form action URL (Django reverse-compatible)
+                const urlTemplate = "{% url 'create_spare_qtn' lead_id=0 %}";
+                form.action = urlTemplate.replace("0", leadId);
+
+                // Reset fields
+                document.getElementById("qtnLeadId").value = leadId;
+                document.getElementById("qtnType").value = "";
+                document.getElementById("qtnRemarks").value = "";
+
+                modal.style.display = "flex";
+            }
+
+            function closeQtnModal(){
+                document.getElementById("qtnModal").style.display = "none";
+            }
+
+            document.addEventListener("keydown", function(e){
+                  if(e.key === "Escape") closeQtnModal();
+            });
+          </script>
+        </tbody>
+      </table>
+    </div>
+    {% if user.userprofile.role != "QUOTATION" %}
+    <!-- SERVICE REQUEST STATUS – CRM wise SR list -->
+    <div id="sr" class="card" style="margin-top:22px;">
+      <h3 style="margin-bottom:8px;">Service Request Status</h3>
+
+      {% if crm_srs %}
+        <table style="width:100%; border-collapse:collapse; font-size:13px;">
+          <thead style="background:#eceff1;">
+            <tr>
+              <th style="padding:6px 8px; text-align:left;">#</th>
+              <th style="padding:6px 8px; text-align:left;">ENQNO</th>
+              <th style="padding:6px 8px; text-align:left;">Format No</th>
+              <th style="padding:6px 8px; text-align:left;">Client</th>
+              <th style="padding:6px 8px; text-align:left;">Machine</th>
+              <th style="padding:6px 8px; text-align:left;">Issue / Details</th>
+              <th style="padding:6px 8px; text-align:left;">Zone</th>
+              <th style="padding:6px 8px; text-align:left;">Deadline</th>
+              <th style="padding:6px 8px; text-align:left;">Assigned To</th>
+              <th style="padding:6px 8px; text-align:left;">Status</th>
+              <th style="padding:6px 8px; text-align:left;">Latest Remarks</th>
+              <th style="padding:6px 8px; text-align:left;">CRM Doc</th>
+              <th style="padding:6px 8px; text-align:left;">Manager Doc</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in crm_srs %}
+            <tr style="border-bottom:1px solid #f0f0f0;">
+              <td style="padding:6px 8px;">{{ forloop.counter }}</td>
+
+              {# ENQNO → Scope modal (same openScope JS) #}
+              <td style="padding:6px 8px;">
+                <a href="#"
+                   onclick="openScope('{{ s.lead.id }}'); return false;"
+                   style="color:#0277bd; text-decoration:underline; text-underline-offset:2px;">
+                  {{ s.lead.enq_no }}
+                </a>
+              </td>
+
+              <td style="padding:6px 8px;">{{ s.FORMAT_NO|default:"-" }}</td>
+              <td style="padding:6px 8px;">{{ s.client_name }}</td>
+              <td style="padding:6px 8px;">{{ s.get_machine_display }}</td>
+
+              <!-- NEW: Issue / Details column -->
+              <td style="padding:6px 8px;">{{ s.issue|default:"-" }}</td>
+
+              <td style="padding:6px 8px;">{{ s.zone|default:"-" }}</td>
+              <td style="padding:6px 8px;">{{ s.deadline|date:"d-M-Y" }}</td>
+
+              <td style="padding:6px 8px;">
+                {% if s.assigned_to %}
+                  {{ s.assigned_to.get_full_name|default:s.assigned_to.username }}
+                {% else %}
+                  <em>-</em>
+                {% endif %}
+              </td>
+
+              <td style="padding:6px 8px;">
+                {% if s.status == "DONE" %}
+                  <span class="badge badge-done">Done</span>
+                {% elif s.status == "HOLD" %}
+                  <span class="badge badge-hold">Hold</span>
+                {% elif s.status == "CANCEL" %}
+                  <span class="badge badge-cancel">Cancel</span>
+                {% elif s.status == "UNDER PROCESS" %}
+                  <span class="badge badge-proc">Under Process</span>
+                {% else %}
+                  <span class="badge badge-pend">Pending</span>
+                {% endif %}
+              </td>
+
+              <td style="padding:6px 8px; font-size:12px;">
+                {% if s.remarks %}{{ s.remarks }}{% else %}<em>-</em>{% endif %}
+              </td>
+
+              <td style="padding:6px 8px;">
+                {% if s.crm_file %}
+                  <a href="{{ s.crm_file.url }}" target="_blank">Open</a>
+                {% else %}
+                  <em>-</em>
+                {% endif %}
+              </td>
+
+              <td style="padding:6px 8px;">
+                {% if s.file %}
+                  <a href="{{ s.file.url }}" target="_blank">Open</a>
+                {% else %}
+                  <em>-</em>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="margin:4px 0 0;">
+          No Request
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- LEAD REPORT (GOOGLE SHEET) -->
+    <div id="leadrep" class="card" style="margin-top:22px;">
+      <h3>Lead Report</h3>
+
+      <div style="overflow-x:auto; margin-top:8px;">
+        <table class="table table-sm table-striped" style="font-size:11px; min-width:1100px;">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Enq Received by</th>
+              <th>Designation</th>
+              <th>Company Name</th>
+              <th>Address</th>
+              <th>Station</th>
+              <th>State</th>
+              <th>Contact Person</th>
+              <th>Contact Number</th>
+              <th>Email</th>
+              <th>Enq For</th>
+              <th>Remarks</th>
+              <th>Formate Number</th>
+              <th>Allot Person</th>
+              <th>Current USER</th>
+              <th>Current Type</th>
+              <th>Last Mkt Foll Date</th>
+              <th>Last Mkt Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in lead_report_rows %}
+            <tr>
+              <td>{{ r.timestamp }}</td>
+              <td>{{ r.enq_received_by }}</td>
+              <td>{{ r.designation }}</td>
+              <td>{{ r.company_name }}</td>
+              <td>{{ r.address }}</td>
+              <td>{{ r.station }}</td>
+              <td>{{ r.state }}</td>
+              <td>{{ r.contact_person }}</td>
+              <td>{{ r.contact_number }}</td>
+              <td>{{ r.email }}</td>
+              <td>{{ r.enq_for }}</td>
+              <td>{{ r.remarks }}</td>
+              <td>{{ r.format_no }}</td>
+              <td>{{ r.allot_person }}</td>
+              <td>{{ r.current_user }}</td>
+              <td>{{ r.current_type }}</td>
+              <td>{{ r.last_mkt_foll_date }}</td>
+              <td>{{ r.last_mkt_remarks }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="qreq" class="card" style="margin-top:22px;">
+      <h3>Spare Qtn Req</h3>
+
+      {% if qtn_rows %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width:40px;">#</th>
+              <th>ENQ.NO</th>
+              <th>Party Name</th>
+              <th>Mobile</th>
+              <th>City</th>
+              <th>State</th>
+              <th>QTN Detail</th>
+              <th>Update By</th>
+              <th>Current Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in qtn_rows %}
+            {% with l=row.lead first=row.first_qtn status=row.current_status rem=row.qtn_remark upd=row.updated_by %}
+            <tr>
+              <td>{{ forloop.counter }}.</td>
+              <td>{{ l.enq_no }}</td>
+              <td>{{ l.name }}</td>
+              <td>{{ l.mobile }}</td>
+              <td>{{ l.city }}</td>
+              <td>{{ l.state }}</td>
+
+              {# QTN Detail – original [QTN ...] text #}
+              <td>
+                {% if first %}
+                  {{ first.remarks }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+
+              {# Update By –  latest QTN update / remark #}
+              <td>
+                {% if upd %}
+                  {{ upd.get_full_name|default:upd.username }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+
+              {# Current Status – latest QTN status #}
+              <td>
+                {% if status %}
+                  {{ status }}
+                {% else %}
+                  {{ l.status }}
+                {% endif %}
+              </td>
+
+              {# Remarks – latest QTN remark (status note या QTN_NOTE text) #}
+              <td>
+                {% if rem %}
+                  {{ rem }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+            {% endwith %}
+            {% empty %}
+            <tr>
+              <td colspan="10" style="text-align:center; padding:10px;">No spare quotation records.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="margin-top:6px;">No Quotation Request  Update</p>
+      {% endif %}
+    </div>
+
+    <!-- NEW: Rejected Spare QTN section -->
+    <div id="qreq_rejected" class="card" style="margin-top:22px;">
+      <h3>Rejected Spare QTN</h3>
+
+      {% if rejected_qtn_rows %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width:40px;">#</th>
+              <th>ENQ.NO</th>
+              <th>Party Name</th>
+              <th>Mobile</th>
+              <th>City</th>
+              <th>State</th>
+              <th>Category</th>
+              <th>Rejected By</th>
+              <th>Remarks</th>
+              <th>Last Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sp in rejected_qtn_rows %}
+            <tr>
+              <td>{{ forloop.counter }}.</td>
+              <td>{{ sp.lead.enq_no }}</td>
+              <td>{{ sp.lead.name }}</td>
+              <td>{{ sp.lead.mobile }}</td>
+              <td>{{ sp.lead.city }}</td>
+              <td>{{ sp.lead.state }}</td>
+              <td>{{ sp.category }}</td>
+              <td>
+                {% if sp.manager %}
+                  {{ sp.manager.get_full_name|default:sp.manager.username }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if sp.last_remark %}
+                  {{ sp.last_remark }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>{{ sp.updated_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="margin-top:6px;">No rejected spare quotation.</p>
+      {% endif %}
+    </div>
+
+    <!-- ================= FOLLOWUP REPORT ================= -->
+    <div id="report" class="card" style="margin-top:22px;">
+
+      <!-- HEADER + TABS-->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Followup Report</h3>
+        <div style="display:flex; gap:6px;">
+          <!-- Active pill: Followup Entry -->
+          <button type="button"
+                  class="report-tab-btn"
+                  style="padding:6px 12px; font-size:12px; border-radius:999px;
+                         border:1px solid #0f766e; background:#0f766e; color:#fff;">
+            Followup Entry
+          </button>
+
+          <!-- Dashboard View pill: separate page -->
+          <button type="button"
+                  class="report-tab-btn"
+                  onclick="window.open('{% url 'followup_dashboard' %}', '_blank')"
+                  style="padding:6px 12px; font-size:12px; border-radius:999px;
+                         border:1px solid #e2e8f0; background:#f8fafc; color:#334155;">
+            Dashboard View
+          </button>
+        </div>
+      </div>
+
+      <!-- ========== FOLLOWUP ENTRY FORM ========== -->
+      <div id="report-tab-followup" class="report-tab-pane" style="display:block;">
+
+        <form method="post"
+              action="{% url 'followup_entry' %}"
+              enctype="multipart/form-data"
+              style="display:flex; flex-direction:column; gap:14px; margin-top:4px;">
+          {% csrf_token %}
+
+          <!-- Top row: Name + Date -->
+          <div style="display:flex; flex-wrap:wrap; gap:16px;">
+            <div style="flex:1 1 220px;">
+              <label style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">
+                Name
+              </label>
+              <input type="text"
+                     class="form-control"
+                     value="{{ request.user.get_full_name|default:request.user.username }}"
+                     readonly
+                     style="font-size:12px; background:#f1f5f9;">
+          </div>
+
+          <div style="flex:0 0 180px;">
+            <label style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">
+              Date
+            </label>
+            <input type="date"
+                   name="f_date"
+                   class="form-control"
+                   style="font-size:12px;">
+          </div>
+        </div>
+
+        <!-- Middle row: Total Call + Call Time -->
+        <div style="display:flex; flex-wrap:wrap; gap:16px;">
+          <div style="flex:0 0 180px;">
+            <label style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">
+              Total Call
+            </label>
+            <input type="number"
+                   name="f_total_calls"
+                   min="0"
+                   class="form-control"
+                  placeholder="e.g. 25"
+                   style="font-size:12px;">
+          </div>
+
+          <div style="flex:1 1 260px;">
+            <label style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">
+              Call Time (Hr : Min : Sec)
+            </label>
+            <div style="display:flex; gap:8px;">
+              <input type="number"
+                     name="f_hours"
+                     min="0"
+                     class="form-control"
+                     placeholder="Hr"
+                     style="font-size:12px; max-width:80px;">
+              <input type="number"
+                     name="f_minutes"
+                     min="0" max="59"
+                     class="form-control"
+                     placeholder="Min"
+                     style="font-size:12px; max-width:80px;">
+              <input type="number"
+                     name="f_seconds"
+                     min="0" max="59"
+                     class="form-control"
+                     placeholder="Sec"
+                     style="font-size:12px; max-width:80px;">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom row: Image upload + Save button -->
+          <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
+            <div style="flex:1 1 280px;">
+              <label style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:600;">
+                Image / Attachment
+              </label>
+              <input type="file"
+                     name="f_image"
+                     accept="image/*,.pdf"
+                     class="form-control"
+                     style="font-size:12px;">
+              <div style="font-size:10px; color:#64748b; margin-top:2px;">
+                Upload 1 supported file. Max 100 MB.
+              </div>
+            </div>
+
+            <div style="flex:0 0 150px; text-align:right;">
+              <button type="submit"
+                      class="btn btn-primary"
+                      style="font-size:12px; padding:7px 18px;">
+                Save Followup
+              </button>
+            </div>
+          </div>
+
+        </form>
+      </div> 
+    </div>
+
+  </div>
+  </section>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+<script>
+  // URL helpers
+  function goWithParam(param, value){
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(param, value); else url.searchParams.delete(param);
+    window.location.href = url.toString();
+  }
+  function toggleMultiParam(param, value){
+    const url = new URL(window.location.href);
+    const vals = url.searchParams.getAll(param);
+    const idx = vals.indexOf(value);
+    url.searchParams.delete(param);
+    if (idx >= 0) vals.splice(idx,1); else vals.push(value);
+    vals.forEach(v => url.searchParams.append(param, v));
+    window.location.href = url.toString();
+  }
+
+  // ==== TEAM-WISE BAR CHART ====
+  const teamBar = new Chart(document.getElementById('teamBar').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: {{ team_bar_labels|safe }},
+      datasets: [{
+        label: 'Leads',
+        data: {{ team_bar_values|safe }},
+        backgroundColor: '#b71c1c',
+        borderRadius: 4,
+        barThickness: 56,
+        maxBarThickness: 64,
+        categoryPercentage: 0.72,
+        barPercentage: 0.82
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: 0 },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: true },
+        datalabels: {
+          color: '#000',
+          anchor: 'end',
+          align: 'end',
+          padding: 2,
+          font: { weight: 'bold', size: 11 },
+          formatter: (val) => `${val}`
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#333', font: { size: 11 } },
+          grid: { display: false },
+          offset: false
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: '#555' },
+          grid: { drawBorder: false },
+          grace: '2%'
+        }
+      },
+      onClick: (e, els) => {
+        if (!els.length) return;
+        const team = teamBar.data.labels[els[0].index];
+        goWithParam('team', team);
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // ==== AGE BUCKET DONUT ====
+  const ageChart = new Chart(document.getElementById('ageDonut').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ age_labels|safe }},
+      datasets: [{
+        data: {{ age_values|safe }},
+        backgroundColor: ['#ffb74d','#ba68c8','#64b5f6'],
+        borderWidth: 0.5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 0, right: 0, bottom: 6, left: 0 } },
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          align: 'center',
+          fullSize: true,
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            padding: 8,
+            font: { size: 10, weight: '600' }
+          }
+        },
+        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.formattedValue}` } },
+        datalabels: {
+          color: '#000',
+          font: { size: 10, weight: 'bold' },
+          formatter: (val, ctx) => `${ctx.chart.data.labels[ctx.dataIndex]}\n(${val})`,
+          padding: 1,
+          clamp: true
+        }
+      },
+      onClick: (e, els) => {
+        if (!els.length) return;
+        const idx = els[0].index;
+        const map = {0:'OVER3', 1:'BETWEEN1_3', 2:'UNDER1'};
+        toggleMultiParam('age', map[idx]);
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  function toggleHist(id){
+    const row = document.getElementById('hist-'+id);
+    if(!row) return;
+    row.style.display = (row.style.display === 'none' || !row.style.display) ? 'table-row' : 'none';
+  }
+
+  function submitEscalate(btn, actionValue) {
+    const form = btn.closest('form');
+    if (!form) return;
+    form.querySelector('input[name="action"]').value = actionValue;
+    form.submit();
+  }
+
+  function handleDataUpdate(btn) {
+    const form  = btn.closest('form');
+    if (!form) return;
+    const extra = form.querySelector('.data-update-extra');
+    const actionInput = form.querySelector('input[name="action"]');
+
+    // pehli click → sirf fields show
+    if (extra.style.display === 'none' || extra.style.display === '') {
+      extra.style.display = 'flex';
+      return;
+    }
+
+    // dusri click → validate + submit
+    const statusSel   = form.querySelector('select[name="client_status"]');
+    const updateInput = form.querySelector('input[name="data_update_note"]');
+
+    if (!statusSel.value) {
+      alert('Client Status select karo.');
+      return;
+    }
+    if (!updateInput.value.trim()) {
+      alert('Update likho.');
+      return;
+    }
+
+    actionInput.value = 'ADMIN_DATA_UPDATE';
+    form.submit();
+  }
+
+  function openDataUpdate(leadId, clientStatus){
+    const modal = document.getElementById("dataUpdateModal");
+    const form  = document.getElementById("dataUpdateForm");
+    if (!modal || !form) return;
+
+    modal.style.display = "flex";
+    form.action = `/lead/${leadId}/escalate/`;
+
+    const display = document.getElementById("clientStatusDisplay");
+    const hidden  = document.getElementById("clientStatusInput");
+
+    const value = clientStatus || "";
+    if (display) display.value = value;
+    if (hidden)  hidden.value  = value;
+  }
+
+  function closeDataUpdate(){
+      document.getElementById("dataUpdateModal").style.display = "none";
+  }
+
+  function openNewEnq(leadId, companyName, city, state){
+    const modal = document.getElementById("newEnqModal");
+    const form  = document.getElementById("newEnqForm");
+    if (!modal || !form) return;
+
+    modal.style.display = "flex";
+    form.action = `/lead/${leadId}/escalate/`;
+
+    // Autofill from lead
+    form.elements["company_name"].value = companyName || "";
+    form.elements["station"].value      = city || "";
+    form.elements["state"].value        = state || "";
+
+    // Clear old values
+    form.elements["address"].value         = "";
+    form.elements["contact_person"].value  = "";
+    form.elements["contact_number"].value  = "";
+    form.elements["email"].value           = "";
+    form.elements["enq_for"].value         = "";
+    form.elements["enq_for_other"].value   = "";
+    form.elements["enq_remarks"].value     = "";  
+  }
+
+  function closeNewEnq(){
+    const modal = document.getElementById("newEnqModal");
+    if (!modal) return;
+    modal.style.display = "none";
+  }
+
+  function handleEnqForChange(sel){
+    const otherInput = document.getElementById("enqForOther");
+    if (!otherInput) return;
+    if (sel.value === "OTHER"){
+      otherInput.style.display = "block";
+    } else {
+      otherInput.style.display = "none";
+      otherInput.value = "";
+    }
+  }
+
+  function scrollToPanel(panelId) {
+    const el = document.getElementById(panelId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+</script>
+
+<script>
+  (function () {
+    const content = document.getElementById('crm-main-content');
+    if (!content) return;
+
+    document.querySelectorAll('aside a[href^="#"]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+
+        const id = this.getAttribute('href').substring(1);
+        const target = document.getElementById(id);
+        if (!target) return;
+
+        const contentRect = content.getBoundingClientRect();
+        const targetRect  = target.getBoundingClientRect();
+
+        const currentScroll = content.scrollTop;
+        const offset        = 20;  
+
+        const newScrollTop = currentScroll + (targetRect.top - contentRect.top) - offset;
+
+        content.scrollTo({
+          top: newScrollTop,
+          behavior: 'smooth'
+        });
+      });
+    });
+  })();
+</script>
+
+<!-- DATA UPDATE POPUP -->
+<div id="dataUpdateModal"
+     style="position:fixed; inset:0; background:rgba(0,0,0,0.45);
+            display:none; align-items:center; justify-content:center; z-index:3000;">
+
+  <div style="background:white; padding:18px; border-radius:10px; width:340px;">
+    <h3 style="margin:0 0 10px; font-size:16px; font-weight:700;">
+      Data Update
+    </h3>
+
+    <form id="dataUpdateForm" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ADMIN_DATA_UPDATE">
+
+      <label style="font-size:13px; font-weight:600;">Client Status</label>
+      <input type="text"
+             id="clientStatusDisplay"
+             class="form-control"
+             readonly>
+
+      <!-- actual value submit karne ke liye hidden field -->
+      <input type="hidden"
+             name="client_status"
+             id="clientStatusInput">
+
+      <label style="font-size:13px; font-weight:600; margin-top:10px;">Update</label>
+      <textarea name="data_update_note"
+                class="form-control"
+                rows="2"
+                placeholder="Write update..."
+                required></textarea>
+
+      <div style="text-align:right; margin-top:12px;">
+        <button type="button"
+                onclick="closeDataUpdate()"
+                style="padding:5px 12px; border:1px solid #999; background:white;">
+          Cancel
+        </button>
+        <button type="submit"
+                style="padding:6px 12px; background:#253858; color:white; border:none;">
+          Submit
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<!-- NEW ENQUIRY POPUP -->
+<div id="newEnqModal"
+     style="position:fixed; inset:0; background:rgba(0,0,0,0.45);
+            display:none; align-items:center; justify-content:center; z-index:3001;">
+
+  <div style="background:white; padding:18px; border-radius:10px;
+              width:430px; max-height:90vh; overflow:auto; box-shadow:0 4px 20px rgba(0,0,0,0.25);">
+
+    <h3 style="margin:0 0 10px; font-size:16px; font-weight:700;">
+      New Enquiry Details
+    </h3>
+
+    <form id="newEnqForm" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ADMIN_NEW_ENQ">
+
+      <!-- Enq Received By -->
+      <label style="font-size:13px; font-weight:600;">Enq Received By</label>
+      <select name="enq_received_by" class="form-control" required>
+        <option value="">Select...</option>
+        {% for u in users %}
+          <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Designation -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Designation</label>
+      <select name="designation" class="form-control">
+        <option value="">Select role...</option>
+        {% for r in roles %}
+          <option value="{{ r }}">{{ r }}</option>
+        {% endfor %}
+      </select>
+
+      <!-- Company Name (autofill) -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Company Name</label>
+      <input type="text" name="company_name" class="form-control" required>
+
+      <!-- Station (City) -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Station (City)</label>
+      <input type="text" name="station" class="form-control" required>
+
+      <!-- Address -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Address</label>
+      <textarea name="address" class="form-control" rows="2"></textarea>
+
+      <!-- State -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">State</label>
+      <input type="text" name="state" class="form-control" required>
+
+      <!-- Contact Person -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Contact Person</label>
+      <input type="text" name="contact_person" class="form-control">
+
+      <!-- Contact Number -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Contact Number</label>
+      <input type="text" name="contact_number" class="form-control">
+
+      <!-- Email -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Email</label>
+      <input type="email" name="email" class="form-control">
+
+      <!-- Enq For -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Enq For</label>
+      <select name="enq_for" class="form-control" onchange="handleEnqForChange(this)" required>
+        <option value="">Select...</option>
+        <option value="MWP - ISI">MWP - ISI</option>
+        <option value="MWP - NON ISI">MWP - NON ISI</option>
+        <option value="PACKING">PACKING</option>
+        <option value="SPARE">SPARE</option>
+        <option value="RO">RO</option>
+        <option value="OTHER">Other</option>
+      </select>
+
+      <!-- Enq For Other -->
+      <input type="text"
+             id="enqForOther"
+             name="enq_for_other"
+             class="form-control"
+             placeholder="Please specify..."
+             style="margin-top:6px; display:none;">
+
+      <!-- Remarks -->
+      <label style="font-size:13px; font-weight:600; margin-top:8px;">Remarks</label>
+      <textarea name="enq_remarks" class="form-control" rows="2"></textarea>
+
+      <div style="text-align:right; margin-top:12px;">
+        <button type="button"
+                onclick="closeNewEnq()"
+                style="padding:5px 12px; border:1px solid #999; background:white;">
+          Cancel
+        </button>
+        <button type="submit"
+                style="padding:6px 12px; background:#253858; color:white; border:none;">
+          Save & Mark New Enq
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  // --- Report tab switcher ---
+  (function() {
+    const btns = document.querySelectorAll('.report-tab-btn');
+    const panes = {
+      followup: document.getElementById('report-tab-followup'),
+      dashboard: document.getElementById('report-tab-dashboard'),
+    };
+
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-report-tab');
+        btns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        Object.keys(panes).forEach(key => {
+          panes[key].style.display = (key === tab) ? 'block' : 'none';
+        });
+      });
+    });
+  })();
+</script>
+
+<script>
+  (function() {
+    if (typeof Chart === 'undefined') return;
+
+    const labels = {{ followup_chart_labels|default:"[]"|safe }};
+    const callsData = {{ followup_chart_calls|default:"[]"|safe }};
+    const timeData = {{ followup_chart_time|default:"[]"|safe }};
+
+    // Calls per day (bar chart)
+    const callsCanvas = document.getElementById('followupCallsChart');
+    if (callsCanvas) {
+      new Chart(callsCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Total Calls',
+            data: callsData,
+            backgroundColor: '#38bdf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#e5e7eb' } },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: '#e5e7eb' },
+              grid: { color: '#1f2937' }
+            }
+          }
+        }
+      });
+    }
+
+    // Call time per day (line chart)
+    const timeCanvas = document.getElementById('followupTimeChart');
+    if (timeCanvas) {
+      new Chart(timeCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Call Time (min)',
+            data: timeData,
+            borderColor: '#a855f7',
+            backgroundColor: 'rgba(168,85,247,0.15)',
+            tension: 0.3,
+            fill: true,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#e5e7eb' } },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: '#e5e7eb' },
+              grid: { color: '#1f2937' }
+            }
+          }
+        }
+      });
+    }
+  })();
+</script>
+
+<script>
+  (function () {
+    if (typeof Chart === 'undefined') return;
+
+    const srLabels = {{ crm_sr_labels|default:"[]"|safe }};
+    const srValues = {{ crm_sr_values|default:"[]"|safe }};
+    const leadStatusLabels = {{ crm_lead_status_labels|default:"[]"|safe }};
+    const leadStatusValues = {{ crm_lead_status_values|default:"[]"|safe }};
+    const spareCityLabels = {{ crm_spare_city_labels|default:"[]"|safe }};
+    const spareCityValues = {{ crm_spare_city_values|default:"[]"|safe }};
+
+    // Service Requests per day (bar)
+    const srCanvas = document.getElementById('crmSrChart');
+    if (srCanvas && srLabels.length) {
+      new Chart(srCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: srLabels,
+          datasets: [{
+            data: srValues,
+            backgroundColor: '#f97316'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#e5e7eb', maxRotation: 0, autoSkip: true } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: '#e5e7eb' }, grid: { color: '#1f2937' } }
+          }
+        }
+      });
+    }
+
+    // Leads by status (doughnut)
+    const lsCanvas = document.getElementById('crmLeadStatusChart');
+    if (lsCanvas && leadStatusLabels.length) {
+      new Chart(lsCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: leadStatusLabels,
+          datasets: [{
+            data: leadStatusValues,
+            backgroundColor: ['#22c55e', '#3b82f6', '#eab308', '#ef4444', '#a855f7']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { display: false },
+          }
+        }
+      });
+    }
+
+    // Spare QTN by city (bar)
+    const spCanvas = document.getElementById('crmSpareCityChart');
+    if (spCanvas && spareCityLabels.length) {
+      new Chart(spCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: spareCityLabels,
+          datasets: [{
+            data: spareCityValues,
+            backgroundColor: '#38bdf8'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#e5e7eb' } },
+            y: { beginAtZero: true, ticks: { precision: 0, color: '#e5e7eb' }, grid: { color: '#1f2937' } }
+          }
+        }
+      });
+    }
+  })();
+</script>
+
+<script>
+(function () {
+    if (typeof Chart === 'undefined') return;
+
+    const srStatusLabels = {{ sr_status_labels|safe }};
+    const srStatusValues = {{ sr_status_values|safe }};
+    const srCategoryLabels = {{ sr_category_labels|safe }};
+    const srCategoryValues = {{ sr_category_values|safe }};
+    const spareStatusLabels = {{ spare_status_labels|safe }};
+    const spareStatusValues = {{ spare_status_values|safe }};
+
+    // Service Request Status (bar)
+    const c1 = document.getElementById('srStatusChart');
+    if (c1) {
+        new Chart(c1.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: srStatusLabels,
+                datasets: [{ data: srStatusValues, backgroundColor: '#f97316' }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:false } } }
+        });
+    }
+
+    // Service Request Category (doughnut)
+    const c2 = document.getElementById('srCategoryChart');
+    if (c2) {
+        new Chart(c2.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: srCategoryLabels,
+                datasets: [{
+                    data: srCategoryValues,
+                    backgroundColor: ['#22c55e', '#3b82f6', '#eab308', '#a855f7']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '60%' }
+        });
+    }
+
+    // Spare QTN by Status (bar)
+    const c3 = document.getElementById('spareStatusChart');
+    if (c3) {
+        new Chart(c3.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: spareStatusLabels,
+                datasets: [{ data: spareStatusValues, backgroundColor: '#38bdf8' }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display:false } } }
+        });
+    }
+
+})();
+</script>
+
+<script>
+function downloadFollowupPDF() {
+    // यहीं पूरा Followup Dashboard है
+    const element = document.getElementById('report-tab-dashboard');
+    if (!element) {
+        alert("Dashboard not found.");
+        return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);  // yyyy-mm-dd
+
+    const opt = {
+        margin:       5,
+        filename:     'Followup_Report_' + today + '.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, scrollY: 0 },
+        jsPDF:        { unit: 'pt', format: 'a4', orientation: 'portrait' }
+    };
+
+    const oldScrollY = window.scrollY || window.pageYOffset;
+    window.scrollTo(0, 0);
+
+    html2pdf()
+        .set(opt)
+        .from(element)
+        .save()
+        .then(function () {
+            window.scrollTo(0, oldScrollY);
+        });
+}
+</script>
+
+<style>
+html, body {
+    margin:0;
+    padding:0;
+    overflow:auto; 
+    height:100%;
+}
+</style>
+
+<style>
+  .card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px;}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-top:1px solid #eee;padding:8px;text-align:left}
+  th{background:#2c3e50;color:#fff}
+  canvas{display:block;border-radius:8px;}
+  /* ---- Compact table just for CRM leads table ---- */
+  #leadsTable {
+    table-layout: fixed;           /* columns fixed-width behave */
+    width: 100%;
+  }
+  #leadsTable th, #leadsTable td {
+    white-space: normal;           /* allow wrap */
+    word-break: break-word;        /* long words/numbers wrap */
+    vertical-align: top;
+    padding: 6px 8px;              /* little tighter */
+    font-size: 12px;               /* compact text */
+    line-height: 1.25;
+  }
+
+    /* ===== Followup dashboard layout (Report tab) ===== */
+
+  .followup-shell{
+    border-radius:14px;
+    border:1px solid #cbd5e1;
+    background:#0f172a;
+    overflow:hidden;
+  }
+
+  .followup-shell-header{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 10px;
+    background:#020617;
+  }
+
+  .followup-shell-dots span{
+    width:10px;
+    height:10px;
+    border-radius:999px;
+    display:inline-block;
+  }
+  .followup-shell-dots span:nth-child(1){ background:#ef4444; }
+  .followup-shell-dots span:nth-child(2){ background:#facc15; }
+  .followup-shell-dots span:nth-child(3){ background:#22c55e; }
+
+  .followup-shell-url{
+    flex:1;
+    margin-left:10px;
+    background:#0b1120;
+    border-radius:999px;
+    padding:4px 10px;
+    font-size:11px;
+    color:#9ca3af;
+  }
+
+  .followup-shell-body{
+    background:#020617;
+    padding:10px 12px 12px 12px;
+  }
+
+  /* 2×2 grid; each row ~230px so total height stays controlled */
+  .followup-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:230px;
+    gap:12px;
+  }
+
+  .followup-card{
+    border-radius:10px;
+    background:#020617;
+    border:1px solid #1e293b;
+    padding:8px 10px;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+
+  .followup-card-title{
+    font-size:11px;
+    color:#cbd5f5;
+    margin-bottom:4px;
+  }
+
+  .followup-chart-container{
+    flex:1 1 auto;
+    min-height:0;
+  }
+
+  .followup-chart-container canvas{
+    width:100%;
+    height:100%;       /* Chart.js uses this with maintainAspectRatio:false */
+    display:block;
+  }
+
+  .followup-table-card{
+    grid-column:1 / span 2;
+  }
+
+  .followup-table-wrapper{
+    flex:1 1 auto;
+    max-height:210px;
+    overflow:auto;
+  }
+
+  .followup-table{
+    font-size:11px;
+    color:#e5e7eb;
+  }
+  .followup-table thead th{
+    border-color:#1e293b;
+  }
+  .followup-table tbody td{
+    border-color:#111827;
+  }
+
+  .followup-summary-card{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+
+  .followup-summary-grid{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  .summary-pill{
+    flex:1 1 110px;
+    border-radius:8px;
+    border:1px solid #1f2937;
+    background:#020617;
+    padding:6px 8px;
+    font-size:11px;
+    color:#e5e7eb;
+    line-height:1.3;
+  }
+
+  .summary-value{
+    font-size:12px;
+    font-weight:600;
+    color:#38bdf8;
+  }
+
+  @media (max-width: 992px){
+    .followup-grid{
+      grid-template-columns:1fr;
+      grid-auto-rows:220px;
+    }
+    .followup-table-card{
+      grid-column:auto;
+    }
+  }
+
+  .summary-label{
+    font-size:11px;
+    font-weight:500;
+    color:#cbd5f5;
+    margin-bottom:2px;
+  }
+
+  .summary-sub{
+    font-size:10px;
+    color:#9ca3af;
+    margin-top:2px;
+  }
+
+    .followup-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:260px;   /* थोड़ा height बढ़ा दी ताकि summary + charts fit हों */
+    gap:12px;
+  }
+
+  .followup-mini-grid{
+    margin-top:8px;
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+
+  .mini-card{
+    border-radius:8px;
+    border:1px solid #1e293b;
+    background:#020617;
+    padding:4px 6px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .mini-title{
+    font-size:10px;
+    color:#cbd5f5;
+    margin-bottom:2px;
+  }
+
+  .mini-chart{
+    height:110px;
+  }
+
+  @media (max-width: 992px){
+    .followup-mini-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  #leadsTable th:nth-child(1),
+  #leadsTable td:nth-child(1) { width: 48px;  }   
+  #leadsTable th:nth-child(2),
+  #leadsTable td:nth-child(2) { width: 110px; }  
+  #leadsTable th:nth-child(3),
+  #leadsTable td:nth-child(3) { width: 90px;  }  
+  #leadsTable th:nth-child(4),
+  #leadsTable td:nth-child(4) { width: 160px; }   
+  #leadsTable th:nth-child(5),
+  #leadsTable td:nth-child(5) { width: 110px; }  
+  #leadsTable th:nth-child(6),
+  #leadsTable td:nth-child(6) { width: 110px; }  
+  #leadsTable th:nth-child(7),
+  #leadsTable td:nth-child(7) { width: 120px; }  
+  #leadsTable th:nth-child(8),
+  #leadsTable td:nth-child(8) { width: 110px; }   
+  #leadsTable th:nth-child(9),
+  #leadsTable td:nth-child(9) { width: 90px;  }  
+
+  #leadsTable th.status-col,
+  #leadsTable td.status-col { width: 120px; }    
+</style>
+
+<!-- html2pdf.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"
+        integrity="sha512-YcsIPXPSJZL4Z1p3BhqT0BrU8KX2Kq6Y5xH7Hn6+X8Yc1Hh6bH4T1OCS1s2w5bV3VnYxkqS9l4CebkLGpP2sWg=="
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"></script>
+
+{% endblock %}

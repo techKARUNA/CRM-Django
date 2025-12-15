@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    container_name: mycrm_web
+    env_file:
+      - .env
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+      - ./service_account.json:/app/service_account.json:ro
+    expose:
+      - "8000"
+
+  nginx:
+    image: nginx:alpine
+    container_name: mycrm_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
+    depends_on:
+      - web
+
+volumes:
+  static_volume:
+  media_volume:

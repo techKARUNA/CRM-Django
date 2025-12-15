@@ -1,0 +1,21 @@
+Django==4.2.7
+gunicorn==21.2.0
+
+# SQL Server
+pyodbc==5.0.1
+django-mssql-backend==2.8.1
+
+# Google Sheets
+gspread==5.12.0
+google-auth==2.25.2
+google-auth-oauthlib==1.1.0
+
+# Env handling
+python-dotenv==1.0.0
+
+# PDF generation
+xhtml2pdf==0.2.15
+reportlab==4.0.7
+
+# Utilities
+pytz==2023.3

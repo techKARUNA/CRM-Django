@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Scope of Supply</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 16px; }
+    .card { background: #fff; border-radius: 8px; padding: 16px; }
+    h3 { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .flags { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+    hr { margin: 12px 0; border: 0; border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="grid">
+    <div>
+      <div><b>ENQNO:</b> {{ lead.enq_no }}</div>
+      <div><b>Client:</b> {{ lead.name }}</div>
+      <div><b>City/State:</b> {{ lead.city }} / {{ lead.state }}</div>
+    </div>
+    <div>
+      <div><b>Type:</b> {{ lead.type|default:"-" }}</div>
+      <div><b>Capacity:</b> {{ lead.capacity|default:"-" }}</div>
+      <div><b>MWP:</b> {{ lead.mwp|default:"-" }}</div>
+    </div>
+  </div>
+
+  <hr>
+  <h4>Product / Equipment Flags</h4>
+
+  <div class="flags">
+    {% if lead.lab %}<div><b>LAB:</b> {{ lead.lab }}</div>{% endif %}
+    {% if lead.jar %}<div><b>JAR:</b> {{ lead.jar }}</div>{% endif %}
+    {% if lead.pouch %}<div><b>POUCH:</b> {{ lead.pouch }}</div>{% endif %}
+    {% if lead.blow %}<div><b>BLOW:</b> {{ lead.blow }}</div>{% endif %}
+    {% if lead.bottle %}<div><b>BOTTLE:</b> {{ lead.bottle }}</div>{% endif %}
+    {% if lead.batch %}<div><b>BATCH:</b> {{ lead.batch }}</div>{% endif %}
+    {% if lead.labeling %}<div><b>LABELING:</b> {{ lead.labeling }}</div>{% endif %}
+    {% if lead.bulk %}<div><b>BULK:</b> {{ lead.bulk }}</div>{% endif %}
+    {% if lead.glass %}<div><b>GLASS:</b> {{ lead.glass }}</div>{% endif %}
+    {% if lead.chiller %}<div><b>CHILLER:</b> {{ lead.chiller }}</div>{% endif %}
+    {% if lead.soda %}<div><b>SODA:</b> {{ lead.soda }}</div>{% endif %}
+    {% if lead.alkaline %}<div><b>ALKALINE:</b> {{ lead.alkaline }}</div>{% endif %}
+    {% if lead.vat %}<div><b>VAT:</b> {{ lead.vat }}</div>{% endif %}
+    {% if lead.complimentary %}<div><b>COMPLIMENTARY:</b> {{ lead.complimentary }}</div>{% endif %}
+    {% if lead.added %}<div><b>ADDED:</b> {{ lead.added }}</div>{% endif %}
+    {% if lead.flavour %}<div><b>FLAVOUR:</b> {{ lead.flavour }}</div>{% endif %}
+    {% if lead.bottle_die %}<div><b>BOTTLE DIE:</b> {{ lead.bottle_die }}</div>{% endif %}
+    {% if lead.raw_material %}<div><b>RAW MATERIAL:</b> {{ lead.raw_material }}</div>{% endif %}
+    {% if lead.battery_coolant %}<div><b>BATTERY COOLANT:</b> {{ lead.battery_coolant }}</div>{% endif %}
+    {% if lead.ro %}<div><b>RO:</b> {{ lead.ro }}</div>{% endif %}
+    {% if lead.softener %}<div><b>SOFTENER:</b> {{ lead.softener }}</div>{% endif %}
+    {% if lead.dm %}<div><b>DM:</b> {{ lead.dm }}</div>{% endif %}
+    {% if lead.mb %}<div><b>MB:</b> {{ lead.mb }}</div>{% endif %}
+    {% if lead.stp %}<div><b>STP:</b> {{ lead.stp }}</div>{% endif %}
+    {% if lead.swimming %}<div><b>SWIMMING:</b> {{ lead.swimming }}</div>{% endif %}
+    {% if lead.filtration %}<div><b>FILTRATION:</b> {{ lead.filtration }}</div>{% endif %}
+    {% if lead.uv %}<div><b>UV:</b> {{ lead.uv }}</div>{% endif %}
+    {% if lead.irone %}<div><b>IRONE:</b> {{ lead.irone }}</div>{% endif %}
+    {% if lead.edi %}<div><b>EDI:</b> {{ lead.edi }}</div>{% endif %}
+    {% if lead.other %}<div><b>OTHER:</b> {{ lead.other }}</div>{% endif %}
+  </div>
+</div>
+</body>
+</html>

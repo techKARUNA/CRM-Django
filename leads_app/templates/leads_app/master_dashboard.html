@@ -1,0 +1,27 @@
+{% extends "leads_app/base.html" %}
+{% block content %}
+<h2>Admin Panel</h2>
+<h3>CRM Users</h3>
+<table>
+  <tr><th>User</th><th>Team</th></tr>
+  {% for p in crm_users %}
+    <tr>
+      <td>{{ p.user.username }}</td>
+      <td>
+        {% if p.team %}{{ p.team.name }}{% else %}-{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+
+<h3 style="margin-top:20px;">Service Managers</h3>
+<table>
+  <tr><th>User</th><th>Team</th></tr>
+  {% for p in sm_users %}
+    <tr>
+      <td>{{ p.user.username }}</td>
+      <td>{% if p.team %}{{ p.team.name }}{% else %}-{% endif %}</td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

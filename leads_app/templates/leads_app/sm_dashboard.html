@@ -1,0 +1,642 @@
+{% extends "leads_app/base.html" %}
+{% block content %}
+
+<h2 style="margin-bottom:12px;">My Service Requests</h2>
+
+<!-- FILTER STRIP -->
+<form method="get"
+      style="display:grid; grid-template-columns: 220px 1fr 1fr 280px 320px;
+             gap:10px; background:#ffffff; padding:12px; border:2px solid #bfc2e4;
+             border-radius:12px; margin-bottom:14px;">
+  <div>
+    <label style="font-weight:700;">AGE BUCKET</label>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-top:6px;">
+      <label style="display:flex; gap:6px; align-items:center; font-size:12px;">
+        <input type="checkbox" name="age" value="UNDER1" {% if 'UNDER1' in sel_ages %}checked{% endif %}> Under 1 Year
+      </label>
+      <label style="display:flex; gap:6px; align-items:center; font-size:12px;">
+        <input type="checkbox" name="age" value="BETWEEN1_3" {% if 'BETWEEN1_3' in sel_ages %}checked{% endif %}> 1 to 3 Years
+      </label>
+      <label style="display:flex; gap:6px; align-items:center; font-size:12px;">
+        <input type="checkbox" name="age" value="OVER3" {% if 'OVER3' in sel_ages %}checked{% endif %}> 3+ Years
+      </label>
+    </div>
+  </div>
+
+  <div>
+    <label style="font-weight:700;">STATE</label>
+    <input class="form-control" name="state" value="{{ filters.state_like }}" placeholder="Type state">
+  </div>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+    <div>
+      <label style="font-weight:700;">From</label>
+      <input type="date" class="form-control" name="from" value="{{ filters.date_from }}">
+    </div>
+    <div>
+      <label style="font-weight:700;">To</label>
+      <input type="date" class="form-control" name="to" value="{{ filters.date_to }}">
+    </div>
+  </div>
+
+  <div style="grid-column: span 2;">
+    <label style="font-weight:700;">Search (ENQNO / Mobile)</label>
+    <div style="display:flex; gap:8px;">
+      <input class="form-control" name="q" value="{{ q }}" placeholder="e.g. D25-00001 / 98xxxxx">
+      <button class="action-btn">Apply</button>
+      <a href="{{ request.path }}" class="action-btn">Reset</a>
+    </div>
+  </div>
+</form>
+
+<!-- CHARTS ROW -->
+<div style="display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:12px; margin-bottom:14px;">
+  <!-- Age bucket donut -->
+  <div class="card"
+       style="background:#fffdf3; border:1px solid #c5c2cd; padding:15px; border:2px solid #bfc2e4; border-radius:10px;
+              height:260px; position:relative; overflow:hidden;">
+    <h4 style="margin:4px 0 6px; font-weight:600; font-size:13px;">Client Age Buckets</h4>
+    <canvas id="ageDonut" style="position:absolute; inset:30px 8px 40px 8px;"></canvas>
+  </div>
+
+  <!-- Status bar -->
+  <div class="card"
+       style="background:#fffdf3; border:1px solid #c5c2cd; padding:15px;border:2px solid #bfc2e4;border-radius:10px;
+              height:260px; position:relative; overflow:hidden;">
+    <h4 style="margin:4px 0 6px; font-weight:600; font-size:10px;">Status Summary</h4>
+    <canvas id="statusBar" style="position:absolute; inset:30px 8px 10px 8px;"></canvas>
+  </div>
+
+  <!-- CRM wise horizontal bar -->
+  <div class="card"
+       style="background:#fffdf3; border:1px solid #c5c2cd; padding:15px; border:2px solid #bfc2e4; border-radius:10px;
+              height:260px; position:relative; overflow:hidden;">
+    <h4 style="margin:2px 0 6px; font-weight:600; font-size:13px;">CRM-wise Requests</h4>
+    <canvas id="crmBar" style="position:absolute; inset:20px 8px 50px 0px;"></canvas>
+  </div>
+</div>
+
+<table id="srTable" style="width:100%; border-collapse:collapse; font-size:13px;">
+  <thead style="background:#2c3e50; color:#fff;">
+    <tr>
+      <th style="padding:8px;">#</th>
+      <th style="padding:8px;">ENQNO</th>
+      <th style="padding:8px;">CLIENT</th>
+      <th style="padding:8px;">MOBILE</th>
+      <th style="padding:8px;">DISP. DATE</th>
+      <th style="padding:8px;">Category</th>
+      <th style="padding:8px;">MACHINE</th>
+      <th style="padding:8px;">ZONE</th>
+      <th style="padding:8px;">DEADLINE</th>
+      <th style="padding:8px;">CRM DOC</th>
+      <th style="padding:8px;">MANAGER DOC</th>
+      <th style="padding:8px; width:280px;">UPDATES / LATEST</th>
+      <th style="padding:8px;">FROM CRM</th>
+      <th style="padding:8px;">STATUS</th>
+      <th style="padding:8px; width:320px;">UPDATE STATUS</th>
+      <th style="padding:8px;">FILE UPLOAD</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  {% for s in my_srs %}
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:6px 8px;">{{ forloop.counter }}</td>
+
+      <!-- ENQNO opens Scope modal -->
+      <td style="padding:6px 8px;">
+        <a href="#" onclick="openScope('{{ s.lead.id }}'); return false;"
+           title="Click to view Scope"
+           style="color:#0277bd; text-decoration:underline; text-underline-offset:2px;">
+          {{ s.lead.enq_no }}
+        </a>
+      </td>
+
+      <td style="padding:6px 8px;">{{ s.client_name }}</td>
+
+      <td style="padding:6px 8px;">
+        {% if s.client_mobile %}{{ s.client_mobile }}
+        {% else %}{{ s.lead.mobile|default:"-" }}{% endif %}
+      </td>
+
+      <td style="padding:6px 8px;">
+        {% if s.lead.disp_date %}
+          {{ s.lead.disp_date|date:"d-M-Y" }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+
+      <td style="padding:6px 8px;">{{ s.age_label|default:"-" }}</td>
+
+      <td style="padding:6px 8px;">{{ s.get_machine_display }}</td>
+      <td style="padding:6px 8px;">{{ s.zone|default:"-" }}</td>
+      <td style="padding:6px 8px;">{{ s.deadline|date:"d-M-Y" }}</td>
+
+      <td style="padding:6px 8px;">
+        {% if s.crm_file %}<a href="{{ s.crm_file.url }}" target="_blank">Open</a>{% else %}<em>-</em>{% endif %}
+      </td>
+
+      <td style="padding:6px 8px;">
+        {% if s.file %}<a href="{{ s.file.url }}" target="_blank">Open</a>{% else %}<em>-</em>{% endif %}
+      </td>
+
+      <!-- Updates / Latest -->
+      <td style="padding:6px 8px; font-size:12px;">
+        <form method="post" action="{% url 'update_status' s.lead.id %}"
+              style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="sr_note">
+          <input type="hidden" name="sr_id" value="{{ s.id }}">
+          <input type="text" name="remarks" class="form-control"
+                 placeholder="Write an update…" style="min-width:200px; font-size:12px;" required>
+          <button class="action-btn" style="background:#16a050; color:#fff; padding:6px 10px;">Add Update</button>
+          <button type="button" class="action-btn" onclick="toggleHist({{ s.id }})">View History</button>
+        </form>
+
+        <div style="background:#f7f9ff; border:1px solid #e5ecff; padding:6px 8px; border-radius:6px;">
+          {% if s.remarks %}<div>{{ s.remarks }}</div>{% else %}<em>No updates yet</em>{% endif %}
+        </div>
+      </td>
+
+      <td>
+        {% if s.created_by %}
+          {{ s.created_by.get_full_name|default:s.created_by.username }}
+        {% else %}
+          <em>-</em>
+        {% endif %}
+      </td>
+
+      <!-- STATUS badge -->
+      <td style="padding:6px 8px;">
+        {% if s.status == "DONE" %}
+          <span class="badge badge-done">Done</span>
+        {% elif s.status == "HOLD" %}
+          <span class="badge badge-hold">Hold</span>
+        {% elif s.status == "CANCEL" %}
+          <span class="badge badge-cancel">Cancel</span>
+        {% elif s.status == "UNDER PROCESS" %}
+          <span class="badge badge-proc">Under Process</span>
+        {% else %}
+          <span class="badge badge-pend">Pending</span>
+        {% endif %}
+      </td>
+
+      <!-- UPDATE STATUS buttons -->
+      <td style="padding:6px 8px;">
+        <form method="post" action="{% url 'update_status' s.lead.id %}"
+              style="display:flex; flex-wrap:wrap; gap:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="sr_id" value="{{ s.id }}">
+          <button type="submit" name="action" value="sr_status_done"         class="btn-status done">Done</button>
+          <button type="submit" name="action" value="sr_status_underprocess" class="btn-status proc">Under Process</button>
+          <button type="submit" name="action" value="sr_status_hold"         class="btn-status hold">Hold</button>
+          <button type="submit" name="action" value="sr_status_pending"      class="btn-status pend">Pending</button>
+          <button type="submit" name="action" value="sr_status_cancel"       class="btn-status cancel">Cancel</button>
+        </form>
+      </td>
+
+      <!-- FILE UPLOAD (manager) -->
+      <td style="padding:6px 8px;">
+        <form method="post" action="{% url 'update_status' s.lead.id %}"
+              enctype="multipart/form-data"
+              style="display:flex; gap:6px; align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="sr_upload">
+          <input type="hidden" name="sr_id" value="{{ s.id }}">
+          <input type="file" name="file" style="font-size:12px;">
+          <button class="action-btn">Upload</button>
+        </form>
+      </td>
+    </tr>
+
+    <!-- History row -->
+    <tr id="hist-{{ s.id }}" style="display:none; background:#fafafa;">
+      <td colspan="16" style="padding:10px 12px;">
+        <div style="font-weight:600; margin-bottom:6px;">Updates History — {{ s.lead.enq_no }}</div>
+        <div style="max-height:220px; overflow:auto; border:1px solid #eee; border-radius:8px; padding:8px;">
+          {% if s.lead.interactions.all %}
+            <ul style="margin:0; padding-left:16px;">
+              {% for it in s.lead.interactions.all %}
+                <li style="margin-bottom:6px; font-size:12px;">
+                  {% if it.created_by %}
+                    <b>{{ it.created_by.get_full_name|default:it.created_by.username }}</b>
+                  {% else %}
+                    <b>System</b>
+                  {% endif %}
+                  <span style="color:#666;"> • {{ it.timestamp|date:"d M Y, h:i A" }}</span>
+                  <div style="margin-top:2px;">{{ it.remarks }}</div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <em style="font-size:12px;">No history found.</em>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="16" style="padding:10px;">No assigned requests.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if sr_page and sr_page.has_other_pages %}
+  <div style="margin:8px 0 16px;">
+    {% if sr_page.has_previous %}
+      <a href="?sr_page={{ sr_page.previous_page_number }}" class="action-btn">Prev</a>
+    {% endif %}
+
+    <span style="margin:0 8px; font-size:12px;">
+      Page {{ sr_page.number }} of {{ sr_page.paginator.num_pages }}
+    </span>
+
+    {% if sr_page.has_next %}
+      <a href="?sr_page={{ sr_page.next_page_number }}" class="action-btn">Next</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<h2 style="margin:12px 0 8px;">Spare QTN Requests</h2>
+<table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
+  <thead style="background:#37474f; color:#fff;">
+    <tr>
+      <th style="padding:6px 8px;">#</th>
+      <th style="padding:6px 8px;">ENQNO</th>
+      <th style="padding:6px 8px;">Client</th>
+      <th style="padding:6px 8px;">Category</th>
+      <th style="padding:6px 8px;">Requested By</th>
+      <th style="padding:6px 8px;">Created</th>
+      <th style="padding:6px 8px; width:260px;">Last Remark</th>
+      <th style="padding:6px 8px; width:260px;">Decision</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for sp in spare_qtns %}
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:6px 8px;">{{ forloop.counter }}</td>
+      <td style="padding:6px 8px;">
+        <a href="#" onclick="openScope('{{ sp.lead.id }}'); return false;">
+          {{ sp.lead.enq_no }}
+        </a>
+      </td>
+      <td style="padding:6px 8px;">{{ sp.lead.name }}</td>
+      <td style="padding:6px 8px;">{{ sp.get_category_display }}</td>
+      <td style="padding:6px 8px;">
+        {% if sp.created_by %}
+          {{ sp.created_by.get_full_name|default:sp.created_by.username }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td style="padding:6px 8px;">{{ sp.created_at|date:"d-M-Y H:i" }}</td>
+      <td style="padding:6px 8px; font-size:12px;">
+        {{ sp.last_remark|default:"-" }}
+      </td>
+      <td style="padding:6px 8px;">
+        <form method="post"
+              action="{% url 'spare_qtn_decision' lead_id=sp.lead.id %}"
+              style="display:flex; flex-direction:column; gap:4px;">
+          {% csrf_token %}
+          <input type="hidden" name="spq_id" value="{{ sp.id }}">
+          <textarea name="remarks" class="form-control" rows="2"
+                    placeholder="Manager remark…" style="font-size:12px;"></textarea>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button type="submit" name="decision" value="APPROVE"
+                    class="btn-status done">Approve</button>
+            <button type="submit" name="decision" value="REJECT"
+                    class="btn-status cancel">Reject</button>
+          </div>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="8" style="padding:8px;">No Spare QTN requests.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2 style="margin:18px 0 8px;">Spare Qtn Req (Approved by Me)</h2>
+<table style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:18px;">
+  <thead style="background:#263238; color:#fff;">
+    <tr>
+      <th style="padding:6px 8px;">#</th>
+      <th style="padding:6px 8px;">ENQ.NO</th>
+      <th style="padding:6px 8px;">Party Name</th>
+      <th style="padding:6px 8px;">Mobile</th>
+      <th style="padding:6px 8px;">City</th>
+      <th style="padding:6px 8px;">State</th>
+      <th style="padding:6px 8px; width:260px;">QTN Detail</th>
+      <th style="padding:6px 8px;">Update By</th>
+      <th style="padding:6px 8px;">Current Status</th>
+      <th style="padding:6px 8px; width:220px;">Remarks</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in sm_qtn_rows %}
+      {% with l=row.lead base=row.first_qtn curr=row.current_status note=row.qtn_remark upd=row.updated_by updated=row.updated_at %}
+      <tr style="border-bottom:1px solid #eee;">
+        <td style="padding:6px 8px;">{{ forloop.counter }}</td>
+
+        <td style="padding:6px 8px;">
+          <a href="#"
+             onclick="openScope('{{ l.id }}'); return false;"
+             style="color:#0277bd; text-decoration:underline; text-underline-offset:2px;">
+            {{ l.enq_no }}
+          </a>
+        </td>
+
+        <td style="padding:6px 8px;">{{ l.name }}</td>
+        <td style="padding:6px 8px;">{{ l.mobile }}</td>
+        <td style="padding:6px 8px;">{{ l.city }}</td>
+        <td style="padding:6px 8px;">{{ l.state }}</td>
+
+        <td style="padding:6px 8px; font-size:12px;">
+          {% if base %}
+            <div style="background:#f4f7ff; border:1px solid #d7e1ff; padding:6px 8px; border-radius:6px;">
+              <div style="font-size:11px; color:#666;">
+                Updated: {{ updated|date:"d M Y, h:i A" }}
+              </div>
+              <div style="margin-top:4px;">
+                {{ base.remarks }}
+              </div>
+            </div>
+          {% else %}
+            -
+          {% endif %}
+        </td>
+        <td style="padding:6px 8px;">
+          {% if upd %}
+            {{ upd.get_full_name|default:upd.username }}
+          {% else %}
+            -
+          {% endif %}
+        </td>
+
+        <td style="padding:6px 8px;">{{ curr|default:"-" }}</td>
+
+        <td style="padding:6px 8px; font-size:12px;">
+          {{ note|default:"-" }}
+        </td>
+      </tr>
+      {% endwith %}
+    {% empty %}
+      <tr>
+        <td colspan="10" style="padding:8px;">No approved Spare QTN for you.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if sm_qtn_page and sm_qtn_page.has_other_pages %}
+  <div style="margin:8px 0 16px;">
+    {% if sm_qtn_page.has_previous %}
+      <a href="?sq_page={{ sm_qtn_page.previous_page_number }}" class="action-btn">Prev</a>
+    {% endif %}
+
+    <span style="margin:0 8px; font-size:12px;">
+      Page {{ sm_qtn_page.number }} of {{ sm_qtn_page.paginator.num_pages }}
+    </span>
+
+    {% if sm_qtn_page.has_next %}
+      <a href="?sq_page={{ sm_qtn_page.next_page_number }}" class="action-btn">Next</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<style>
+  .action-btn{border:1px solid #cfd8dc;background:#eceff1;color:#263238;padding:6px 10px;border-radius:6px;cursor:pointer}
+  .action-btn:hover{background:#e0e6ea}
+  .badge{padding:3px 8px;border-radius:14px;font-size:12px}
+  .badge-done{background:#2e7d32;color:#fff}
+  .badge-hold{background:#fb8c00;color:#fff}
+  .badge-cancel{background:#c62828;color:#fff}
+  .badge-proc{background:#0288d1;color:#fff}
+  .badge-pend{background:#fbc02d;color:#000}
+  .btn-status{border:1px solid #cfd8dc;background:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+  .btn-status.done{background:#2e7d32;color:#fff;border-color:#2e7d32}
+  .btn-status.proc{background:#0288d1;color:#fffffff7;border-color:#0288d1}
+  .btn-status.hold{background:#fb8c00;color:#fff;border-color:#fb8c00}
+  .btn-status.pend{background:#fbc02d;color:#000;border-color:#fbc02d}
+  .btn-status.cancel{background:#c62828;color:#fff;border-color:#c62828}
+  .btn-status:hover{opacity:.9}
+  /* Scope modal */
+  .scope-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9999}
+  .scope-card{width:min(1100px,96vw);max-height:90vh;background:#fff;border-radius:12px;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .scope-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #eee;background:#f7f7f9}
+  .scope-head h3{margin:0;font-size:18px;letter-spacing:.5px}
+  .scope-close{border:0;background:#e74c3c;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer}
+</style>
+
+<!-- Scope Modal -->
+<div id="scopeModal" class="scope-modal" onclick="if(event.target===this) closeScope()">
+  <div class="scope-card">
+    <div class="scope-head">
+      <h3>SCOPE OF SUPPLY</h3>
+      <button class="scope-close" onclick="closeScope()">Close</button>
+    </div>
+    <div id="scopeBody" style="padding:10px 12px;"></div>
+  </div>
+</div>
+
+<script>
+
+   function goWithParam(param, value){
+    const url = new URL(window.location.href);
+    if (value) {
+      url.searchParams.set(param, value);
+    } else {
+      url.searchParams.delete(param);
+    }
+    url.searchParams.delete('page');  
+    window.location.href = url.toString();
+  }
+
+  function toggleHist(id){
+    const row = document.getElementById('hist-' + id);
+    if (!row) return;
+    row.style.display = (!row.style.display || row.style.display === 'none') ? 'table-row' : 'none';
+  }
+
+  async function openScope(leadId){
+    const m = document.getElementById('scopeModal');
+    const b = document.getElementById('scopeBody');
+    b.innerHTML = "Loading…";
+    m.style.display = "flex";
+    try{
+      const r = await fetch(`/lead/${leadId}/scope/`, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+      b.innerHTML = await r.text();
+    }catch(e){
+      b.innerHTML = '<p style="padding:12px">Failed to load.</p>';
+    }
+  }
+  function closeScope(){ document.getElementById('scopeModal').style.display='none'; }
+
+  function toggleMultiParam(param, value){
+    const url = new URL(window.location.href);
+    const vals = url.searchParams.getAll(param);
+    const idx = vals.indexOf(value);
+    url.searchParams.delete(param);
+    if (idx >= 0) vals.splice(idx,1); else vals.push(value);
+    vals.forEach(v => url.searchParams.append(param, v));
+    window.location.href = url.toString();
+  }
+
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeScope(); });
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+<script>
+  // AGE BUCKET DONUT
+  const ageChart = new Chart(document.getElementById('ageDonut').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ age_labels|safe }},
+      datasets: [{
+        data: {{ age_values|safe }},
+        backgroundColor: ['#ffb74d','#ba68c8','#64b5f6'],
+        borderWidth: 0.5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 0, right: 0, bottom: 6, left: 0 } },
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          align: 'center',
+          fullSize: true,
+          labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 10, weight: '600' } }
+        },
+        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.formattedValue}` } },
+        datalabels: {
+          color: '#000',
+          font: { size: 10, weight: 'bold' },
+          padding: 1,
+          clamp: true
+        }
+      },
+      onClick: (e, els) => {
+        if (!els.length) return;
+        const idx = els[0].index;
+        const map = {0:'OVER3', 1:'BETWEEN1_3', 2:'UNDER1'};
+        toggleMultiParam('age', map[idx]);
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // STATUS BAR (uses bar_labels / bar_values from backend)
+  const statusCtx = document.getElementById('statusBar').getContext('2d');
+  const statusChart = new Chart(statusCtx, {
+    type: 'bar',
+    data: {
+      labels: {{ bar_labels|safe }},
+      datasets: [{
+        label: 'Requests',
+        data: {{ bar_values|safe }},
+        backgroundColor: '#fbc02d',
+        borderColor: '#f57f17',
+        borderWidth: 1,
+        borderRadius: 4,
+        maxBarThickness: 52
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: true },
+        datalabels: {
+          color: '#000',
+          anchor: 'end',
+          align: 'end',
+          font: { size: 11, weight: 'bold' },
+          formatter: (v) => v
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 11 } }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { drawBorder: false },
+          ticks: { stepSize: 1 }
+        }
+      },
+      // CLICK → status filter (?status=Pending)
+      onClick: (evt, els) => {
+        if (!els.length) return;
+        const idx = els[0].index;
+        const label = statusChart.data.labels[idx];   // "Pending", "Done", ...
+        goWithParam('status', label);
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+
+  // CRM-WISE HORIZONTAL BAR (uses crm_bar_labels / crm_bar_values)
+  const crmCtx = document.getElementById('crmBar').getContext('2d');
+  const crmChart = new Chart(crmCtx, {
+    type: 'bar',
+    data: {
+      labels: {{ crm_bar_labels|safe }},
+      datasets: [{
+        label: 'Requests',
+        data: {{ crm_bar_values|safe }},
+        backgroundColor: '#42a5f5',
+        borderColor: '#1e88e5',
+        borderWidth: 1,
+        borderRadius: 4,
+        maxBarThickness: 40
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: true },
+        datalabels: {
+          color: '#000',
+          anchor: 'center',
+          align: 'center',
+          font: { size: 11, weight: 'bold' },
+          formatter: (v) => v
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          grid: { drawBorder: false },
+          ticks: { stepSize: 1 }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 11 } }
+        }
+      },
+      // CLICK → CRM filter (?crm=username)
+      onClick: (evt, els) => {
+        if (!els.length) return;
+        const idx = els[0].index;
+        const label = crmChart.data.labels[idx];   // username
+        goWithParam('crm', label);
+      }
+    },
+    plugins: [ChartDataLabels]
+  });
+</script>
+
+{% endblock %}

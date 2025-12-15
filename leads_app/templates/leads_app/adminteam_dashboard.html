@@ -1,0 +1,425 @@
+{% extends "leads_app/base.html" %}
+
+{% block content %}
+
+<section style="display:flex; flex:1; padding:16px; gap:16px;">
+
+  <!-- LEFT PANEL -->
+  <aside style="width:220px; background:#f5f7fb; border-right:1px solid #dde3f0; padding:16px 14px;">
+    <h3 style="margin:0 0 12px; font-size:15px; font-weight:700; color:#253858;">
+      Admin Panel
+    </h3>
+
+    <div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+      <!-- Data Update tab -->
+      <a href="{% url 'adminteam_dashboard' %}?mode=data_update"
+         style="
+           display:block;
+           padding:8px 10px;
+           border-radius:6px;
+           text-decoration:none;
+           {% if mode == 'data_update' %}
+             background:#253858;
+             color:#ffffff;
+             font-weight:600;
+           {% else %}
+             background:#ffffff;
+             color:#253858;
+             border:1px solid #d4d9e5;
+           {% endif %}
+         ">
+        Data Update
+      </a>
+
+      <!-- New Enquiry tab -->
+      <a href="{% url 'adminteam_dashboard' %}?mode=new_enq"
+         style="
+           display:block;
+           padding:8px 10px;
+           border-radius:6px;
+           text-decoration:none;
+           {% if mode == 'new_enq' %}
+             background:#253858;
+             color:#ffffff;
+             font-weight:600;
+           {% else %}
+             background:#ffffff;
+             color:#253858;
+             border:1px solid #d4d9e5;
+           {% endif %}
+         ">
+        New Enquiry
+      </a>
+    </div>
+  </aside>
+
+  <!-- RIGHT CONTENT -->
+  <section style="flex:1;">
+
+    <!-- HEADER BAR -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:10px;">
+      <div>
+        <h2 style="margin:0; font-size:20px;">
+          {% if mode == 'data_update' %}
+            Admin – Data Update Dashboard
+          {% else %}
+            Admin – New Enquiry Dashboard
+          {% endif %}
+        </h2>
+      </div>
+
+      <div style="background:#f5f7ff; border-radius:10px; padding:8px 14px; font-size:12px; text-align:right;">
+        <div style="color:#777;">Total Leads</div>
+        <div style="font-size:18px; font-weight:700;">{{ leads|length }}</div>
+      </div>
+    </div>
+
+    <!-- FILTER CARD -->
+    <form method="get"
+          style="display:grid; grid-template-columns: 1.2fr 1fr 1fr 2fr auto; gap:8px; background:#f8fafc; border-radius:10px; padding:10px 12px; margin-bottom:10px; border:1px solid #e1e7f0;">
+      <input type="hidden" name="mode" value="{{ mode }}">
+
+      <div>
+        <label style="font-weight:700; font-size:12px;">STATE</label>
+        <input class="form-control" name="state" value="{{ filters.state_like }}" placeholder="Type state">
+      </div>
+      <div>
+        <label style="font-weight:700; font-size:12px;">From</label>
+        <input type="date" class="form-control" name="from" value="{{ filters.date_from }}">
+      </div>
+      <div>
+        <label style="font-weight:700; font-size:12px;">To</label>
+        <input type="date" class="form-control" name="to" value="{{ filters.date_to }}">
+      </div>
+      <div>
+        <label style="font-weight:700; font-size:12px;">Search (ENQNO / Mobile / Client)</label>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="e.g. B8-5 / 98xxxxx / Name">
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button class="action-btn" style="width:100%;">Apply</button>
+      </div>
+    </form>
+
+    <!-- MAIN CARD -->
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="margin:0; font-size:15px;">
+          {% if mode == 'data_update' %}Data Update Leads{% else %}New Enquiry Leads{% endif %}
+        </h3>
+      </div>
+
+      {# ======================= NEW ENQUIRY TABLE ======================= #}
+      {% if mode == "new_enq" %}
+
+      <!-- Export button (better UI) -->
+      <div style="display:flex; justify-content:flex-end; margin:4px 0 10px;">
+        {% with qs=request.GET.urlencode %}
+          <button type="button"
+                class="export-excel-btn"
+                onclick="window.location.href='{% url 'export_new_enq_excel' %}{% if qs %}?{{ qs }}{% endif %}'">
+            <span class="icon">📊</span>
+            <span>Export to Excel</span>
+          </button>
+        {% endwith %}
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr>
+            <th style="width:40px; padding:6px 8px; text-align:center;">#</th>
+            <th style="padding:6px 8px; text-align:center;">ENQ.NO</th>
+
+            <th style="padding:6px 8px; text-align:center;">Enq Received By</th>
+            <th style="padding:6px 8px; text-align:center;">Designation</th>
+            <th style="padding:6px 8px; text-align:center;">Company Name</th>
+            <th style="padding:6px 8px; text-align:center;">Station</th>
+            <th style="padding:6px 8px; text-align:center;">Address</th>
+            <th style="padding:6px 8px; text-align:center;">State</th>
+            <th style="padding:6px 8px; text-align:center;">Contact Person</th>
+            <th style="padding:6px 8px; text-align:center;">Contact No</th>
+            <th style="padding:6px 8px; text-align:center;">Email</th>
+            <th style="padding:6px 8px; text-align:center;">Enq For</th>
+            <th style="padding:6px 8px; text-align:center;">Allot / Status / Format No.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with l=row.lead d=row.data status=row.admin_status allot=row.admin_allot_person fmt=row.admin_format_no %}
+            <tr>
+              <!-- row no -->
+              <td style="padding:6px 8px; text-align:center; border-top:1px solid #eee;">
+                {{ forloop.counter }}.
+              </td>
+
+              <!-- ENQ.NO with double-click scope -->
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+                <span class="enq-scope"
+                      data-lead="{{ l.id }}"
+                      ondblclick="openScope(this.dataset.lead)"
+                      title="Double-click to view Scope">
+                  {{ l.enq_no }}
+                </span>
+              </td>
+
+              <!-- extracted form fields -->
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.enq_received_by|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.designation|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.company|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.station|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.address|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ d.state|default:l.state }}</td>
+              <td style="padding:6px 8px; border-top:1px solid:#eee;">{{ d.contact_person|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid:#eee;">{{ d.contact_no|default:l.mobile }}</td>
+              <td style="padding:6px 8px; border-top:1px solid:#eee;">{{ d.email|default:"-" }}</td>
+              <td style="padding:6px 8px; border-top:1px solid:#eee;">{{ d.enq_for|default:"-" }}</td>
+
+              <!-- ALLOT / STATUS / FORMAT NO -->
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+
+                {% if allot or fmt %}
+                  <div style="font-size:11px; margin-bottom:4px; line-height:1.3;">
+                    {% if allot %}
+                      <div><b>Allot:</b> {{ allot }}</div>
+                    {% endif %}
+                    {% if fmt %}
+                      <div><b>Format No.:</b> {{ fmt }}</div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+
+                <form method="post"
+                      action="{% url 'update_status' lead_id=l.id %}"
+                      style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="ADMIN_STATUS">
+                  <input type="hidden" name="source" value="{{ mode }}">
+
+                  <input type="text"
+                         name="allot_person"
+                         class="form-control"
+                         placeholder="Allot person"
+                         value="{{ allot }}"
+                         style="height:26px; padding:2px 4px; font-size:11px;">
+
+                  <select name="admin_status"
+                          class="form-control"
+                          style="height:26px; padding:2px 4px; font-size:11px;">
+                    <option value="PENDING" {% if status == "PENDING" %}selected{% endif %}>Pending</option>
+                    <option value="ERP_ENTRY_DONE" {% if status == "ERP_ENTRY_DONE" %}selected{% endif %}>ERP Entry Done</option>
+                  </select>
+
+                  <input type="text"
+                         name="format_no"
+                         class="form-control"
+                         placeholder="Format No."
+                         value="{{ fmt }}"
+                         style="height:26px; padding:2px 4px; font-size:11px;">
+
+                  <button type="submit"
+                          class="action-btn"
+                          style="padding:4px 8px; font-size:11px; align-self:flex-end;">
+                    Save
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="13" style="padding:20px; text-align:center;">
+                No leads in this panel.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {# ======================= DATA UPDATE TABLE ======================= #}
+      {% else %}
+
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr>
+            <th style="width:40px; padding:6px 8px; text-align:center;">#</th>
+            <th style="padding:6px 8px;">ENQ.NO</th>
+            <th style="padding:6px 8px;">Client</th>
+            <th style="padding:6px 8px;">City</th>
+            <th style="padding:6px 8px;">State</th>
+            <th style="padding:6px 8px;">Mobile</th>
+            <th style="width:28%; padding:6px 8px;">Latest / Remarks</th>
+            <th style="padding:6px 8px;">Status</th>
+            <th style="width:22%; padding:6px 8px;">Admin Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in data_rows %}
+            {% with l=row.lead last=row.latest note=row.admin_note status=row.admin_status %}
+            <tr>
+              <td style="padding:6px 8px; text-align:center; border-top:1px solid #eee;">
+                {{ forloop.counter }}.
+              </td>
+
+              <!-- ENQ.NO with scope -->
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+                <span class="enq-scope"
+                      data-lead="{{ l.id }}"
+                      ondblclick="openScope(this.dataset.lead)"
+                      title="Double-click to view Scope">
+                  {{ l.enq_no }}
+                </span>
+              </td>
+
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ l.name }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ l.city }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ l.state }}</td>
+              <td style="padding:6px 8px; border-top:1px solid #eee;">{{ l.mobile }}</td>
+
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+                {% if last %}
+                  <div style="background:#f7f9ff; border:1px solid #e5ecff; padding:6px 8px; border-radius:6px;">
+                    {% if last.created_by %}
+                      <b>{{ last.created_by.get_full_name|default:last.created_by.username }}</b>
+                    {% else %}
+                      <b>System</b>
+                    {% endif %}
+                    <span style="color:#666;">
+                      • {{ last.timestamp|date:"d M Y, h:i A" }}
+                    </span>
+                    <div style="margin-top:2px;">{{ last.remarks }}</div>
+                  </div>
+                {% else %}
+                  <em>No updates yet</em>
+                {% endif %}
+              </td>
+
+              <!-- STATUS -->
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+                <form method="post"
+                      action="{% url 'update_status' lead_id=l.id %}"
+                      style="display:flex; gap:4px; align-items:center; justify-content:center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="ADMIN_STATUS">
+                  <input type="hidden" name="source" value="{{ mode }}">
+                  <select name="admin_status"
+                          class="form-control"
+                          style="height:26px; padding:2px 4px; font-size:11px; max-width:90px;">
+                    <option value="PENDING" {% if status == "PENDING" %}selected{% endif %}>Pending</option>
+                    <option value="DONE" {% if status == "DONE" %}selected{% endif %}>Done</option>
+                  </select>
+                  <button type="submit"
+                          class="btn btn-sm btn-light"
+                          style="padding:2px 6px; font-size:11px;">
+                    Save
+                  </button>
+                </form>
+              </td>
+
+              <td style="padding:6px 8px; border-top:1px solid #eee;">
+                {% if note %}
+                  <div style="background:#fff7e6; border:1px solid #ffd591; padding:6px 8px; border-radius:6px; margin-bottom:4px;">
+                    <b>{{ note.created_by.get_full_name|default:note.created_by.username }}</b>
+                    <span style="color:#666;">• {{ note.timestamp|date:"d M Y, h:i A" }}</span>
+                    <div style="margin-top:2px;">{{ note.remarks }}</div>
+                  </div>
+                {% endif %}
+
+                <form method="post"
+                      action="{% url 'update_status' lead_id=l.id %}"
+                      style="display:flex; flex-direction:column; gap:4px;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="NOTE">
+                  <input type="hidden" name="source" value="{{ mode }}">
+                  <textarea name="remarks"
+                            class="form-control"
+                            rows="2"
+                            placeholder="Add admin note…"
+                            style="font-size:12px;"></textarea>
+                  <button type="submit"
+                          class="action-btn"
+                          style="padding:5px 8px; align-self:flex-end;">
+                    Save Note
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="9" style="padding:20px; text-align:center;">
+                No leads in this panel.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% endif %}
+
+    </div>
+
+    <!-- SCOPE MODAL -->
+    <div id="scopeModal"
+         style="position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:2000;">
+      <div style="background:#fff; border-radius:8px; max-width:900px; width:90%; max-height:80vh; display:flex; flex-direction:column;">
+        <div style="padding:8px 12px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+          <strong>Lead Scope</strong>
+          <button type="button"
+                  onclick="closeScope()"
+                  style="border:none; background:transparent; font-size:18px; cursor:pointer;">
+            ×
+          </button>
+        </div>
+        <div id="scopeBody" style="padding:10px; overflow:auto;"></div>
+      </div>
+    </div>
+
+  </section>
+
+</section>
+
+<script>
+  function openScope(id){
+    fetch(`/lead/${id}/scope/`, {headers:{'X-Requested-With':'XMLHttpRequest'}})
+      .then(r => r.text())
+      .then(html => {
+        document.getElementById('scopeBody').innerHTML = html;
+        document.getElementById('scopeModal').style.display = 'flex';
+      })
+      .catch(() => {
+        document.getElementById('scopeBody').innerHTML = '<p style="padding:12px">Failed to load.</p>';
+        document.getElementById('scopeModal').style.display = 'flex';
+      });
+  }
+  function closeScope(){
+    document.getElementById('scopeModal').style.display = 'none';
+  }
+  .export-excel-btn {
+    background: linear-gradient(90deg, #16a34a, #22c55e);
+    border: none;
+    color: #ffffff !important;
+    font-size: 12px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    text-decoration: none !important;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.15s ease-out;
+  }
+
+  .export-excel-btn .icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .export-excel-btn:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.45);
+  }
+</script>
+
+{% endblock %}

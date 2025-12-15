@@ -1,0 +1,505 @@
+{% extends "leads_app/base.html" %}
+
+{% block content %}
+<div style="display:flex; gap:0;">
+  <!-- Left side panel -->
+  <aside style="width:260px; border-right:1px solid #e5e5e5; padding:12px; background:#f7f9fc;">
+    <h3 style="margin:6px 0 12px 0;">Quotation Panel</h3>
+    <nav style="display:flex; flex-direction:column; gap:8px;">
+      <span class="action-btn" style="background:#2c3e50; color:#fff; cursor:default;">
+        QTN Dashboard
+      </span>
+
+      <a href="{% url 'crm_dashboard' %}"
+         class="action-btn"
+         style="background:#2c3e50; color:#fff;">
+        My Quotation Dashboard
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Right content -->
+  <section style="flex:1; padding:16px;">
+
+    <!-- HEADER -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:10px;">
+      <div>
+        <h2 style="margin:0;">Quotation Request Dashboard</h2>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <div class="card" style="padding:8px 12px; min-width:140px; text-align:right;">
+          <div style="font-size:11px; text-transform:uppercase; color:#888;">Total QTN</div>
+          <div style="font-size:20px; font-weight:600;">{{ total_qtn }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER STRIP (horizontal) -->
+    <form method="get"
+          style="display:flex; gap:10px; align-items:flex-end; margin-bottom:20px; flex-wrap:nowrap;">
+
+        <!-- STATE -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label">STATE</label>
+            <input type="text"
+                   name="state"
+                   value="{{ filters.state_like }}"
+                   class="form-control"
+                   placeholder="Type state"
+                   style="width:140px;">
+        </div>
+
+        <!-- FROM DATE -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label">From</label>
+            <input type="date"
+                   name="from"
+                   value="{{ filters.date_from }}"
+                   class="form-control"
+                   style="width:140px;">
+        </div>
+
+        <!-- TO DATE -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label">To</label>
+            <input type="date"
+                   name="to"
+                   value="{{ filters.date_to }}"
+                   class="form-control"
+                   style="width:140px;">
+        </div>
+
+        <!-- REQUEST BY FILTER -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label">Request By</label>
+            <input type="text"
+                   name="request_by"
+                   value="{{ filters.request_by_like }}"
+                   class="form-control"
+                   placeholder="User name"
+                   style="width:160px;">
+        </div>
+
+        <!-- SEARCH -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label">Search</label>
+            <input type="text"
+                   name="q"
+                   value="{{ q }}"
+                   class="form-control"
+                   placeholder="ENQNO / Mobile / Client"
+                   style="width:220px;">
+        </div>
+
+        <!-- APPLY BUTTON -->
+        <div style="display:flex; flex-direction:column;">
+            <label class="filter-label" style="visibility:hidden;">Apply</label>
+            <button type="submit"
+                    class="btn btn-primary btn-sm"
+                    style="height:38px; width:90px;">
+                Apply
+            </button>
+        </div>
+    </form>
+
+    <!-- ACTIVE FILTERS -->
+    <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      {% if filters.state_like %}
+        <span style="background:#e8f4ff;border:1px solid #90caf9;padding:3px 8px;border-radius:999px;font-size:11px;">
+          State: {{ filters.state_like }}
+        </span>
+      {% endif %}
+      {% if filters.date_from %}
+        <span style="background:#fff3cd;border:1px solid #ffec99;padding:3px 8px;border-radius:999px;font-size:11px;">
+          From: {{ filters.date_from }}
+        </span>
+      {% endif %}
+      {% if filters.date_to %}
+        <span style="background:#fff3cd;border:1px solid #ffec99;padding:3px 8px;border-radius:999px;font-size:11px;">
+          To: {{ filters.date_to }}
+        </span>
+      {% endif %}
+      {% if filters.request_by_like %}
+        <span style="background:#e0f7fa;border:1px solid #80deea;padding:3px 8px;border-radius:999px;font-size:11px;">
+          Request By: {{ filters.request_by_like }}
+        </span>
+      {% endif %}
+      {% if q %}
+        <span style="background:#f3e5f5;border:1px solid #ce93d8;padding:3px 8px;border-radius:999px;font-size:11px;">
+          Search: "{{ q }}"
+        </span>
+      {% endif %}
+      {% if filters.state_like or filters.date_from or filters.date_to or filters.request_by_like or q %}
+        <a class="action-btn" href="{{ request.path }}">Reset</a>
+      {% endif %}
+    </div>
+
+    <!-- CHARTS ROW (Pie + Stacked bar) -->
+    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px; margin-top:15px;">
+      <div style="flex:1; max-width:500px;">
+        <h5 style="font-size:14px; margin-bottom:8px;">Leads by Current Status</h5>
+        <canvas id="statusPieChart" style="height:300px; max-height:300px;"></canvas>
+      </div>
+      <div style="flex:2;">
+        <h5 style="font-size:14px; margin-bottom:8px;">Leads by Request By (Stacked)</h5>
+        <canvas id="requestByStackedChart" style="height:300px; max-height:300px;"></canvas>
+      </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="card" style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="margin:0; font-size:15px;">Quotation Request List</h3>
+      </div>
+
+      <table id="qtn-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th>ENQ.NO</th>
+            <th>PARTY NAME</th>
+            <th>MOBILE NUMBER</th>
+            <th>CITY</th>
+            <th>STATE</th>
+            <th style="width:18%;">QTN DETAIL</th>
+            <th>REQUEST BY</th>
+            <th>Current Status</th>
+            <th style="width:16%;">QTN STATUS UPDATE</th>
+            <th style="width:16%;">Remarks Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in leads %}
+          {% with l=row.lead base=row.qtn_base curr=row.current_status note=row.last_remark %}
+          <tr>
+            <td>{{ forloop.counter }}.</td>
+
+            <!-- ENQ.NO -->
+            <td>
+              <span class="enq-scope"
+                    data-lead="{{ l.id }}"
+                    ondblclick="openScope(this.dataset.lead)"
+                    title="Double-click to view Scope">
+                {{ l.enq_no }}
+              </span>
+            </td>
+
+            <!-- PARTY NAME -->
+            <td>{{ l.name }}</td>
+
+            <!-- MOBILE -->
+            <td>{{ l.mobile }}</td>
+
+            <!-- CITY -->
+            <td>{{ l.city }}</td>
+
+            <!-- STATE -->
+            <td>{{ l.state }}</td>
+
+            <!-- QTN DETAIL = ORIGINAL [QTN] interaction (freeze) -->
+            <td>
+              <div style="background:#f7f9ff; border:1px solid #e5ecff; padding:6px 8px;
+                          border-radius:6px; margin-bottom:4px; max-height:80px; overflow:auto;">
+                {% if base %}
+                  <div style="font-size:11px; color:#666;">
+                    {{ base.timestamp|date:"d M Y, h:i A" }}
+                  </div>
+                  <div style="margin-top:2px;">{{ base.remarks }}</div>
+                {% else %}
+                  <em>No details yet</em>
+                {% endif %}
+              </div>
+            </td>
+
+            <!-- REQUEST BY = ORIGINAL [QTN] interaction ka created_by -->
+            <td class="col-request-by">
+              {% if base and base.created_by %}
+                {{ base.created_by.get_full_name|default:base.created_by.username }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+
+            <!-- Current Status = latest QTN status -->
+            <td class="col-status">
+              {% if curr %}
+                {{ curr }}
+              {% elif l.qtn_status %}
+                {{ l.qtn_status }}
+              {% else %}
+                {{ l.status }}
+              {% endif %}
+            </td>
+
+            <!-- QTN STATUS UPDATE -->
+            <td>
+              <form method="post"
+                    action="{% url 'update_status' lead_id=l.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="source" value="QTN">
+
+                <select name="qtn_status" class="form-control" style="font-size:12px;">
+                  <option value="">Select status...</option>
+                  <option value="QTN_SEND">QTN SEND</option>
+                  <option value="PRICE_PENDING_MGMT">PRICE PENDING BY MGMT</option>
+                  <option value="PRICE_PENDING_HOD">PRICE PENDING BY HOD</option>
+                  <option value="ORDER_BOOK">ORDER BOOK</option>
+                  <option value="DISPATCH">DISPATCH</option>
+                  <option value="ORDER_CANCEL">ORDER CANCEL</option>
+                </select>
+                <button type="submit"
+                        class="action-btn"
+                        style="padding:5px 8px; margin-top:4px; align-self:flex-end;">
+                    Save
+                </button>
+              </form>
+            </td>
+
+            <!-- Remarks Update: latest remark + new remark form -->
+            <td>
+              <!-- Latest remark display -->
+              <div style="background:#f7f9ff; border:1px solid #e5ecff; padding:6px 8px;
+                          border-radius:6px; margin-bottom:4px; max-height:80px; overflow:auto;">
+                {% if note %}
+                  <div style="font-size:11px; color:#666;">
+                    {{ note.timestamp|date:"d M Y, h:i A" }}
+                  </div>
+                  <div style="margin-top:2px;">{{ note.remarks }}</div>
+                {% else %}
+                  <em>No remarks yet</em>
+                {% endif %}
+              </div>
+
+              <!-- New remark form (CRM Interaction entry) -->
+              <form method="post"
+                    action="{% url 'update_status' lead_id=l.id %}"
+                    style="display:flex; flex-direction:column; gap:4px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="QTN_NOTE">
+                <textarea name="remarks" class="form-control" rows="2"
+                          placeholder="Add internal remark…"
+                          style="font-size:12px;"></textarea>
+                <button type="submit"
+                        class="action-btn"
+                        style="padding:5px 8px; align-self:flex-end;">
+                  Add
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="11" style="text-align:center; padding:20px;">
+              No quotation requests found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Scope of supply modal -->
+    <style>
+      .scope-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);
+                   display:none;align-items:center;justify-content:center;z-index:9999}
+      .scope-card{width:min(900px,96vw);max-height:90vh;background:#fff;
+                  border-radius:12px;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+      .scope-head{display:flex;justify-content:space-between;align-items:center;
+                  padding:10px 14px;border-bottom:1px solid #eee;background:#f7f7f9}
+      .scope-head h3{margin:0;font-size:18px;letter-spacing:.5px}
+      .scope-close{border:0;background:#e74c3c;color:#fff;padding:6px 10px;
+                   border-radius:6px;cursor:pointer}
+    </style>
+
+    <div id="scopeModal" class="scope-modal"
+         onclick="if(event.target===this) closeScope()">
+      <div class="scope-card">
+        <div class="scope-head">
+          <h3>SCOPE OF SUPPLY</h3>
+          <button class="scope-close" onclick="closeScope()">Close</button>
+        </div>
+        <div id="scopeBody" style="padding:10px 12px;"></div>
+      </div>
+    </div>
+
+    <script>
+      function openScope(id){
+        fetch(`/lead/${id}/scope/`,
+              {headers:{'X-Requested-With':'XMLHttpRequest'}})
+          .then(r=>r.text())
+          .then(html=>{
+            document.getElementById('scopeBody').innerHTML = html;
+            document.getElementById('scopeModal').style.display='flex';
+          })
+          .catch(()=>{
+            document.getElementById('scopeBody').innerHTML =
+              '<p style="padding:12px">Failed to load.</p>';
+            document.getElementById('scopeModal').style.display='flex';
+          });
+      }
+      function closeScope(){
+        document.getElementById('scopeModal').style.display='none';
+      }
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape') closeScope();
+      });
+    </script>
+
+        <!-- CHART.JS + DATA FROM TABLE -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script>
+      (function() {
+        // safety check
+        if (typeof Chart === 'undefined' || typeof ChartDataLabels === 'undefined') {
+          return;
+        }
+
+        // data-labels plugin register
+        Chart.register(ChartDataLabels);
+
+        const table = document.getElementById('qtn-table');
+        if (!table) return;
+
+        const statusCounts   = {};
+        const rbStatusCounts = {};
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+          const statusCell = row.querySelector('.col-status');
+          const rbCell     = row.querySelector('.col-request-by');
+          if (!statusCell || !rbCell) return;
+
+          const status = (statusCell.textContent || '').trim() || 'Unknown';
+          const rb     = (rbCell.textContent || '').trim() || 'Unknown';
+
+          // Pie chart counts (status-wise)
+          if (!statusCounts[status]) statusCounts[status] = 0;
+          statusCounts[status] += 1;
+
+          // Stacked bar counts (Request By x Status)
+          if (!rbStatusCounts[rb]) rbStatusCounts[rb] = {};
+          if (!rbStatusCounts[rb][status]) rbStatusCounts[rb][status] = 0;
+          rbStatusCounts[rb][status] += 1;
+        });
+
+        // -------- Status list + colour map (same for both charts) --------
+        const statusLabels = Object.keys(statusCounts);          // from pie
+        const allStatusSet = new Set(statusLabels);
+
+        Object.keys(rbStatusCounts).forEach(rb => {
+          Object.keys(rbStatusCounts[rb]).forEach(s => allStatusSet.add(s));
+        });
+
+        const allStatuses = Array.from(allStatusSet);
+
+        const baseColors = [
+          '#42a5f5', // blue
+          '#ef5350', // red
+          '#66bb6a', // green
+          '#ffa726', // orange
+          '#ab47bc', // purple
+          '#26c6da', // cyan
+          '#8d6e63', // brown
+          '#78909c'  // grey-blue
+        ];
+
+        const colorMap = {};
+        allStatuses.forEach((s, idx) => {
+          colorMap[s] = baseColors[idx % baseColors.length];
+        });
+
+        // -------- Pie chart: Leads by Current Status --------
+        const pieLabels = statusLabels;
+        const pieData   = pieLabels.map(s => statusCounts[s]);
+
+        const pieCanvas = document.getElementById('statusPieChart');
+        if (pieCanvas && pieLabels.length) {
+          const total = pieData.reduce((a, b) => a + b, 0);
+
+          new Chart(pieCanvas.getContext('2d'), {
+            type: 'pie',
+            data: {
+              labels: pieLabels,
+              datasets: [{
+                data: pieData,
+                backgroundColor: pieLabels.map(s => colorMap[s]),
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom' },
+                datalabels: {
+                  color: '#ffffff',
+                  font: { size: 11, weight: 'bold' },
+                  formatter: (value) => {
+                    if (!total) return '';
+                    const pct = (value * 100 / total).toFixed(0);
+                    return `${value} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        // -------- Stacked bar chart: Leads by Request By (stack = status) --------
+        const rbLabels = Object.keys(rbStatusCounts);
+
+        const stackedDatasets = allStatuses.map(status => ({
+          label: status,
+          data: rbLabels.map(rb => rbStatusCounts[rb][status] || 0),
+          stack: 'stack1',
+          backgroundColor: colorMap[status]
+        }));
+
+        const barCanvas = document.getElementById('requestByStackedChart');
+        if (barCanvas && rbLabels.length) {
+          new Chart(barCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: rbLabels,
+              datasets: stackedDatasets
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom' },
+                datalabels: {
+                  anchor: 'center',
+                  align: 'center',
+                  color: '#000000',
+                  font: { size: 10 },
+                  formatter: (value) => value ? value : ''
+                }
+              },
+              scales: {
+                x: { stacked: true },
+                y: {
+                  stacked: true,
+                  beginAtZero: true,
+                  ticks: { precision: 0 }
+                }
+              }
+            }
+          });
+        }
+      })();
+    </script>
+
+  </section>
+</div>
+
+<style>
+  .card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px;}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-top:1px solid #eee;padding:8px;text-align:left}
+  th{background:#2c3e50;color:#fff;font-size:11px;
+     letter-spacing:.3px;text-transform:uppercase}
+</style>
+{% endblock %}

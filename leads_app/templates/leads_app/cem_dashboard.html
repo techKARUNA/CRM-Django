@@ -1,0 +1,1346 @@
+{% extends "leads_app/base.html" %}
+{% block content %}
+{% load static %}
+
+<style>
+    /* Main card wrapper */
+    .dark-card {
+        background: #0b1120;
+        border: 1px solid #1e293b;
+        border-radius: 12px;
+        padding: 16px;
+        color: #e2e8f0;
+        margin-bottom: 22px;
+    }
+
+    .dark-title {
+        font-size: 22px;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    /* Small inner boxes */
+    .mini-box {
+        background: #111827;
+        border: 1px solid #1f2937;
+        padding: 12px 14px;
+        border-radius: 10px;
+        color: #cbd5e1;
+        width: 100%;
+    }
+
+    .mini-title {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 3px;
+    }
+
+    .mini-value {
+        font-size: 13px;
+        font-weight: 500;
+        color: #38bdf8;
+    }
+
+    .metric-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+    }
+    .metric-card {
+        background: #020617;
+        border-radius: 10px;
+        border: 1px solid #1f2937;
+        padding: 14px 16px;
+    }
+    .metric-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .metric-value {
+        font-size: 22px;
+        font-weight: 600;
+        color: #e5e7eb;
+        line-height: 1.1;
+    }
+    .metric-value span.primary {
+        color: #38bdf8;
+    }
+    .metric-sub {
+        margin-top: 2px;
+        font-size: 11px;
+        color: #64748b;
+    }
+    
+    .metric-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: 100%;
+    }
+
+     .top-analytics-row {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1.6fr; /* pie, score, bar */
+        gap: 12px;
+        width: 100%;
+    }
+
+    .top-analytics-cell {
+        width: 100%;
+    }
+
+    .pie-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .pie-box canvas {
+        width: 220px !important;
+        height: 220px !important;
+        margin: 0 auto;
+    }
+
+    /* Chart container */
+    .chart-box {
+        background: #020617;
+        border-radius: 10px;
+        border: 1px solid #1f2937;
+        padding: 10px 12px;
+        height: 260px;
+    }
+    .chart-box canvas {
+        width: 100% !important;
+        height: 200px !important;
+    }
+
+    /* Score cards vertical stack */
+    .metric-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: 100%;
+    }
+
+    .followup-table th,
+    .followup-table td {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+    /* Service Request detailed table */
+    .sr-table {
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .sr-table thead th {
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        white-space: nowrap;
+        padding: 0.4rem 0.6rem;
+    }
+
+    .sr-table tbody td {
+        font-size: 12px;
+        text-align: left;
+        vertical-align: middle;
+        padding: 0.35rem 0.6rem;
+    }
+
+    .sr-table th.text-center,
+    .sr-table td.text-center {
+        text-align: center;
+    }
+
+    .top-btn-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .btn-dark-blue {
+        background: #0ea5e9;
+        color: white;
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-dark-blue:hover {
+        background: #0284c7;
+        color: white;
+    }
+
+    /* Compact date filters */
+    .filter-box {
+        background: #0b1120;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 18px;
+        border: 1px solid #1e293b;
+    }
+
+    .filter-label {
+        font-size: 13px;
+        color: #94a3b8;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .date-input {
+        width: 180px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        background: #0f172a;
+        color: #e2e8f0;
+        font-size: 13px;
+    }
+
+    .apply-btn {
+        margin-top: 10px;
+        background: #22c55e;
+        color: #fff;
+        padding: 6px 16px;
+        border: none;
+        font-size: 13px;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+
+    .apply-btn:hover {
+        background: #16a34a;
+    }
+
+    .filter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .filter-left {
+        flex: 1;
+    }
+
+    .inline-dates {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .record-text {
+        margin-top: 8px;
+        font-size: 13px;
+        color: #38bdf8;
+    }
+
+    .filter-logo img {
+        height: 120px;           
+        object-fit: contain;
+    }
+
+    @media (max-width: 768px) {
+        .filter-header {
+            flex-direction: column-reverse;
+            align-items: flex-start;
+        }
+        .filter-logo img {
+            height: 60px;
+        }
+    }
+
+</style>
+
+<div class="container-fluid mt-3" id="dashboardPdfWrapper" style="background:#f9fafb; padding:16px;">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-3">CEM Master Dashboard</h4>
+
+        <div class="top-btn-group">
+            <!-- BACK TO CRM -->
+            <a href="{% url 'crm_dashboard' %}"
+                class="btn btn-outline-light btn-sm"
+                style="border-radius:20px;">
+                ← Back to CRM
+            </a>
+
+            <!-- DOWNLOAD PDF -->
+            <button type="button"
+                    class="btn btn-success btn-sm ms-2"
+                    style="border-radius:20px;"
+                    onclick="downloadDashboardPdf()">
+                Download (PDF)
+            </button>
+
+            <!-- HIDDEN PDF FORM -->
+            <form id="pdfForm" method="post"
+                  action="{% url 'followup_pdf' %}"
+                  style="display:none;">
+                {% csrf_token %}
+                <input type="hidden" name="from" value="{{ filters.from }}">
+                <input type="hidden" name="to"   value="{{ filters.to }}">
+
+                <!-- charts images (base64) -->
+                <input type="hidden" name="sr_pie">
+                <input type="hidden" name="sr_bar">
+                <input type="hidden" name="sp_pie">
+                <input type="hidden" name="lead_pie">
+                <input type="hidden" name="lead_bar">
+            </form>
+            
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const today = new Date().toISOString().split("T")[0];
+
+        // FROM date default = today
+        const from = document.getElementById("fromDate");
+        if (from && !from.value) {
+            from.value = today;
+        }
+
+        // TO date default = today
+        const to = document.getElementById("toDate");
+        if (to && !to.value) {
+            to.value = today;
+        }
+    });
+    </script>
+
+    <!-- DATE FILTER BOX -->
+    <div class="filter-header">
+
+        <!-- LEFT: From / To + Records -->
+        <div class="filter-left">
+            <div class="filter-box">
+                <form method="get">
+                    <div class="inline-dates">
+                        <div>
+                            <label class="filter-label">From</label><br>
+                            <input type="date"
+                                   id="fromDate"
+                                   name="from"
+                                   value="{{ request.GET.from }}"
+                                   class="date-input">
+                        </div>
+
+                        <div>
+                            <label class="filter-label">To</label><br>
+                            <input type="date"
+                                   id="toDate"
+                                   name="to"
+                                   value="{{ request.GET.to }}"
+                                   class="date-input">
+                        </div>
+
+                        <!-- CRM Name Filter -->
+                        <div>
+                            <label class="filter-label">CRM Name</label><br>
+                            <select name="crm"
+                                    class="date-input"
+                                    style="padding:6px; border-radius:6px; background:#0f172a; color:#e2e8f0;">
+                                <option value="">All CRM (default)</option>
+                                {% for u in crm_users %}
+                                    <option value="{{ u.username }}"
+                                        {% if selected_crm and selected_crm.username == u.username %}selected{% endif %}>
+                                        {{ u.first_name|default:u.username }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <button type="submit" class="apply-btn">Apply</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="record-text">
+                    Total Records: <strong>{{ entries|length }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Logo -->
+        <div class="filter-logo">
+            <img src="{% static 'followup/logo.png' %}" alt="Followup Logo">
+        </div>
+    </div>
+    <!-- Followup Scorecard -->
+    <div class="dark-card">
+        <div class="dark-title">Followup Scorecard </div>
+
+        <div class="metric-card-grid">
+            <!-- Total Calls -->
+            <div class="metric-card">
+                <div class="metric-title">Total Calls</div>
+                <div class="metric-value">
+                    <span id="metricTotalCalls" class="primary">0</span>
+                </div>
+                <div class="metric-sub">All followup calls in selected date range</div>
+            </div>
+
+            <!-- Total Call Time -->
+            <div class="metric-card">
+                <div class="metric-title">Total Call Time</div>
+                <div class="metric-value">
+                    <span id="metricTotalTime" class="primary">0 min</span>
+                </div>
+                <div class="metric-sub">Sum of followup call duration</div>
+            </div>
+
+            <!-- Avg Calls per Day -->
+            <div class="metric-card">
+                <div class="metric-title">Avg Calls / Day</div>
+                <div class="metric-value">
+                    <span id="metricAvgCallsPerDay" class="primary">0.0</span>
+                </div>
+                <div class="metric-sub">Total calls ÷ active followup days</div>
+            </div>
+
+            <!-- Avg Time per Call -->
+            <div class="metric-card">
+                <div class="metric-title">Avg Time / Call</div>
+                <div class="metric-value">
+                    <span id="metricAvgTimePerCall" class="primary">0 min</span>
+                </div>
+                <div class="metric-sub">Total minutes ÷ total calls</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Followup Table -->
+    <div class="dark-card">
+        <div class="dark-title">Recent Followups</div>
+
+        <div class="table-responsive">
+            <table class="table table-sm followup-center-table" style="color:#cbd5e1;">
+                <thead style="color:#94a3b8;">
+                    <tr>
+                        <th>Date</th>
+                        <th>Total Call</th>
+                        <th>Call Time</th>
+                        <th>Attachment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in entries %}
+                    <tr>
+                        <td>{{ e.date|date:"d-M-Y" }}</td>
+                        <td>{{ e.total_call }}</td>
+                        <td>{{ e.call_hr }}:{{ e.call_min }}:{{ e.call_sec }}</td>
+                        <td>
+                            {% if e.attachment %}
+                            <a href="{{ e.attachment.url }}" target="_blank" style="color:#38bdf8;">View</a>
+                            {% else %}
+                            –
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            No followup entries found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Daily Followup Report (Google Sheet) -->
+    <div class="dark-card">
+        <div class="dark-title">Daily Followup Report (Google Sheet)</div>
+
+        <!-- TOP: Plant Status pie + Total Followups card + Client Type bar -->
+        <div class="top-analytics-row">
+            <!-- Plant Status Pie -->
+            <div class="top-analytics-cell">
+                <div class="chart-box pie-box">
+                    <div class="mini-title">Plant Status – Pie</div>
+                    <canvas id="dfStatusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Total Followups scorecard -->
+            <div class="top-analytics-cell">
+                <div class="metric-card">
+                    <div class="metric-title">Total Followups</div>
+                    <div class="metric-value">
+                        <span class="primary">{{ df_total|default:0 }}</span>
+                    </div>
+                    <div class="metric-sub">Daily Followup records in period</div>
+                </div>
+            </div>
+
+            <!-- Client Type Bar -->
+            <div class="top-analytics-cell">
+                <div class="chart-box">
+                    <div class="mini-title">Client Type – Bar</div>
+                    <canvas id="dfStageBar"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM: Detailed rows (kept only for JS filters; hidden in UI) -->
+        <div class="table-responsive mt-3" style="display:none;">
+            <table class="table table-sm followup-center-table" style="color:#cbd5e1;">
+                <thead style="color:#94a3b8;">
+                    <tr>
+                        <th>SRNO</th>
+                        <th>Enq No</th>
+                        <th>Name</th>
+                        <th>Station</th>
+                        <th>State</th>
+                        <th>By Whom</th>
+                        <th>Follow Type</th>
+                        <th>Follow Stage</th>
+                        <th>Follow Status</th>
+                        <th>F Date</th>
+                        <th>Next F Date</th>
+                        <th>Project Status</th>
+                        <th>Plant Status</th>
+                        <th>Client Type</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in daily_followup_rows %}
+                    <tr class="df-row"
+                        data-status="{{ r.Plant_Status }}"
+                        data-type="{{ r.FollowType }}"
+                        data-stage="{{ r.Client_Type }}">
+                        <td>{{ r.SRNO }}</td>
+                        <td>{{ r.EnqNo }}</td>
+                        <td>{{ r.Name }}</td>
+                        <td>{{ r.Station }}</td>
+                        <td>{{ r.StateName }}</td>
+                        <td>{{ r.BYWhome }}</td>
+                        <td>{{ r.FollowType }}</td>
+                        <td>{{ r.FollowpStage }}</td>
+                        <td>{{ r.FollowpStatus }}</td>
+                        <td>{{ r.FDate }}</td>
+                        <td>{{ r.NFDate }}</td>
+                        <td>{{ r.Project_Status }}</td>
+                        <td>{{ r.Plant_Status }}</td>
+                        <td>{{ r.Client_Type }}</td>
+                        <td>{{ r.Remarks }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="15" class="text-center">
+                            No rows found in Daily Followup sheet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- My Service Requests -->
+    <div class="dark-card">
+        <div class="dark-title">Service Request – My Tickets</div>
+
+        <!-- TOP: Pie chart + Score cards + Bar chart (full width) -->
+        <div class="top-analytics-row">
+            <!-- LEFT: Pie chart -->
+            <div class="top-analytics-cell">
+                <div class="chart-box pie-box">
+                    <div class="mini-title">Status Wise (Pie)</div>
+                    <canvas id="srStatusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MIDDLE: Score cards -->
+            <div class="top-analytics-cell">
+                <div class="metric-stack">
+                    <div class="metric-card">
+                        <div class="metric-title">Total SR</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ crm_sr_total|default:0 }}</span>
+                        </div>
+                        <div class="metric-sub">All service requests in period</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Open SR</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ crm_sr_open|default:0 }}</span>
+                        </div>
+                        <div class="metric-sub">Pending / Under Process / Hold</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Done SR</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ crm_sr_done|default:0 }}</span>
+                        </div>
+                        <div class="metric-sub">Closed in this period</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Bar chart -->
+            <div class="top-analytics-cell">
+                <div class="chart-box">
+                    <div class="mini-title">Service Request – Assigned To</div>
+                    <canvas id="srStatusBar"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM: Detailed table -->
+        <div class="table-responsive top-table">
+            <table class="table table-sm table-dark table-hover mb-0 sr-table">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 60px;">ENQNO</th>
+                        <th style="min-width: 180px;">Client</th>
+                        <th style="min-width: 120px;">Machine</th>
+                        <th style="min-width: 220px;">Issue / Details</th>
+                        <th style="min-width: 90px;">Zone</th>
+                        <th style="min-width: 110px;">Deadline</th>
+                        <th style="min-width: 140px;">Assigned To</th>
+                        <th style="min-width: 90px;">Status</th>
+                        <th style="min-width: 200px;">Latest Remarks</th>
+                        <th style="min-width: 90px;">CRM Doc</th>
+                        <th style="min-width: 110px;">Manager Doc</th>
+                        <th style="min-width: 120px;">Username</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sr in sr_rows %}
+                    <tr class="sr-row"
+                        data-status="{{ sr.status|upper }}"
+                        data-assigned="{% if sr.assigned_to %}{{ sr.assigned_to.get_full_name|default:sr.assigned_to.username }}{% else %}UNASSIGNED{% endif %}">
+                        <!-- ENQNO (Lead se) -->
+                        <td class="text-center">
+                            {% if sr.lead %}
+                                {{ sr.lead.enq_no }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Client -->
+                        <td>
+                            {{ sr.client_name|default:"-" }}
+                        </td>
+
+                        <!-- Machine (choices ka display text) -->
+                        <td>
+                            {{ sr.get_machine_display|default:"-" }}
+                        </td>
+
+                        <!-- Issue / Details -->
+                        <td>
+                            {{ sr.issue|default:"-" }}
+                        </td>
+
+                        <!-- Zone -->
+                        <td>
+                            {% if sr.zone %}
+                                {{ sr.zone.name }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Deadline -->
+                        <td>
+                            {{ sr.deadline|date:"d-M-Y" }}
+                        </td>
+
+                        <!-- Assigned To -->
+                        <td>
+                            {% if sr.assigned_to %}
+                                {{ sr.assigned_to.get_full_name|default:sr.assigned_to.username }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            {{ sr.status|upper }}
+                        </td>
+
+                        <!-- Latest Remarks -->
+                        <td>
+                            {{ sr.remarks|default:"-" }}
+                        </td>
+
+                        <!-- CRM Doc -->
+                        <td class="text-center">
+                            {% if sr.crm_file %}
+                                <a href="{{ sr.crm_file.url }}" target="_blank">View</a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Manager Doc -->
+                        <td class="text-center">
+                            {% if sr.file %}
+                                <a href="{{ sr.file.url }}" target="_blank">View</a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Username (SR create karne wala CRM) -->
+                        <td>
+                            {% if sr.created_by %}
+                                {{ sr.created_by.get_full_name|default:sr.created_by.username }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" class="text-center text-muted">
+                            No service requests in selected period.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- New Leads (Enq Sheet – Received by You) -->
+    <div class="dark-card">
+        <div class="dark-title">New Leads (Enq Sheet – Received by You)</div>
+
+        <!-- TOP: Pie + Scorecards + Bar -->
+        <div class="top-analytics-row">
+            <!-- LEFT: Pie (Current Type) -->
+            <div class="top-analytics-cell">
+                <div class="chart-box pie-box">
+                    <div class="mini-title">Status (Current Type) – Pie</div>
+                    <canvas id="leadStatusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MIDDLE: Scorecards -->
+            <div class="top-analytics-cell">
+                <div class="metric-stack">
+                    <div class="metric-card">
+                        <div class="metric-title">Total New Leads</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ lead_report_rows|length }}</span>
+                        </div>
+                        <div class="metric-sub">Enq Sheet – selected period</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-title">Current Type (Unique)</div>
+                        <div class="metric-value">
+                            <span class="primary" id="leadCurrentTypeCount">0</span>
+                        </div>
+                        <div class="metric-sub">Distinct values in Current Type</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-title">Enq For (Unique)</div>
+                        <div class="metric-value">
+                            <span class="primary" id="leadEnqForCount">0</span>
+                        </div>
+                        <div class="metric-sub">Distinct values in Enq For</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Bar (Enq For) -->
+            <div class="top-analytics-cell">
+                <div class="chart-box">
+                    <div class="mini-title">Enq For – Bar</div>
+                    <canvas id="leadStatusBar"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM: Detailed table (same columns as CRM Lead Report) -->
+        <div class="table-responsive top-table">
+            <table class="table table-sm sr-table" style="color:#cbd5e1;">
+                <thead style="color:#94a3b8;">
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Enq Received by</th>
+                        <th>Designation</th>
+                        <th>Company Name</th>
+                        <th>Address</th>
+                        <th>Station</th>
+                        <th>State</th>
+                        <th>Contact Person</th>
+                        <th>Contact Number</th>
+                        <th>Email</th>
+                        <th>Enq For</th>
+                        <th>Remarks</th>
+                        <th>Formate Number</th>
+                        <th>Allot Person</th>
+                        <th>Current USER</th>
+                        <th>Current Type</th>
+                        <th>Last Mkt Foll Date</th>
+                        <th>Last Mkt Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in lead_report_rows %}
+                    <tr class="lead-row"
+                        data-current="{{ r.current_type|default:'NA' }}"
+                        data-enqfor="{{ r.enq_for|default:'NA' }}">
+                        <td>{{ r.timestamp }}</td>
+                        <td>{{ r.enq_received_by }}</td>
+                        <td>{{ r.designation }}</td>
+                        <td>{{ r.company_name }}</td>
+                        <td>{{ r.address }}</td>
+                        <td>{{ r.station }}</td>
+                        <td>{{ r.state }}</td>
+                        <td>{{ r.contact_person }}</td>
+                        <td>{{ r.contact_number }}</td>
+                        <td>{{ r.email }}</td>
+                        <td>{{ r.enq_for }}</td>
+                        <td>{{ r.remarks }}</td>
+                        <td>{{ r.format_no }}</td>
+                        <td>{{ r.allot_person }}</td>
+                        <td>{{ r.current_user }}</td>
+                        <td>{{ r.current_type }}</td>
+                        <td>{{ r.last_mkt_foll_date }}</td>
+                        <td>{{ r.last_mkt_remarks }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="18" class="text-center text-muted">
+                            No lead records found in this period.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Spare Quotation Requests -->
+    <div class="dark-card">
+        <div class="dark-title">My Spare Quotation Requests</div>
+
+        <!-- TOP: Pie + Scorecard + Bar -->
+        <div class="top-analytics-row">
+            <!-- LEFT: Status Pie -->
+            <div class="top-analytics-cell">
+                <div class="chart-box pie-box">
+                    <div class="mini-title">Status Wise (Pie)</div>
+                    <canvas id="spStatusChart"></canvas>
+                </div>
+            </div>
+
+            <!-- MIDDLE: Scorecard -->
+            <div class="top-analytics-cell">
+                <div class="metric-stack">
+                    <div class="metric-card">
+                        <div class="metric-title">Total Spare QTN</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ spare_total|default:0 }}</span>
+                        </div>
+                        <div class="metric-sub">
+                            All spare quotation requests in period
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Pending</div>
+                        <div class="metric-value">
+                            <span class="primary">{{ spare_pending|default:0 }}</span>
+                        </div>
+                        <div class="metric-sub">
+                            Requests with status = PENDING
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Category Bar -->
+            <div class="top-analytics-cell">
+                <div class="chart-box">
+                    <div class="mini-title">Category Wise (Bar)</div>
+                    <canvas id="spCategoryBar"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM: Detailed table (source for charts) -->
+        <div class="table-responsive top-table mt-2">
+            <table class="table table-sm sr-table" style="color:#cbd5e1;">
+                <thead style="color:#94a3b8;">
+                    <tr>
+                        <th>Date</th>
+                        <th>Enq No</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Last Remark</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sp in spare_rows %}
+                    <tr class="sp-row"
+                        data-status="{{ sp.status|upper }}"
+                        data-category="{{ sp.get_category_display|default:'OTHER' }}">
+                        <td>{{ sp.created_at|date:"d-M-Y" }}</td>
+                        <td>{{ sp.lead.enq_no }}</td>
+                        <td>{{ sp.get_category_display }}</td>
+                        <td>{{ sp.status }}</td>
+                        <td>{{ sp.last_remark|default:"–" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">
+                            No spare quotation requests found in this period.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- html2canvas & jsPDF for client-side PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Data labels plugin -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<script>
+window.addEventListener('load', function () {
+    // Register datalabels plugin
+    if (window.ChartDataLabels) {
+        Chart.register(ChartDataLabels);
+    }
+
+    // ====== FOLLOWUP SCORECARD DATA (backend arrays) ======
+    const labels     = {{ labels|default:"[]"|safe }};
+    const callValues = {{ call_values|default:"[]"|safe }};
+    const timeValues = {{ time_values|default:"[]"|safe }};
+
+    function safeSum(arr) {
+        if (!Array.isArray(arr)) return 0;
+        return arr.reduce((a, v) => a + (Number(v) || 0), 0);
+    }
+
+    const totalCalls   = safeSum(callValues);
+    const totalMinutes = safeSum(timeValues);
+    const daysCount    = Array.isArray(callValues) ? callValues.length : 0;
+
+    const avgCallsPerDay    = daysCount  ? (totalCalls / daysCount)   : 0;
+    const avgMinutesPerCall = totalCalls ? (totalMinutes / totalCalls) : 0;
+
+    const totalHours = Math.floor(totalMinutes / 60);
+    const remMinutes = Math.floor(totalMinutes % 60);
+
+    function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    }
+
+    setText("metricTotalCalls", totalCalls.toString());
+    setText("metricAvgCallsPerDay", avgCallsPerDay.toFixed(1));
+
+    if (totalHours > 0) {
+        setText("metricTotalTime", `${totalHours} hr ${remMinutes} min`);
+    } else {
+        setText("metricTotalTime", `${remMinutes} min`);
+    }
+
+    if (avgMinutesPerCall > 0) {
+        setText("metricAvgTimePerCall", `${avgMinutesPerCall.toFixed(1)} min`);
+    } else {
+        setText("metricAvgTimePerCall", `0 min`);
+    }
+
+    // ====== COMMON HELPERS ======
+    // Generic click-handler for table filtering
+    function handleChartClick(evt, elements, chart, rowSelector, dataAttr) {
+        const rows = document.querySelectorAll(rowSelector);
+        if (!rows.length || !rowSelector || !dataAttr) return;
+
+        // Clicked on empty area → reset filter
+        if (!elements.length) {
+            chart._currentFilterLabel = null;
+            rows.forEach(row => { row.style.display = ""; });
+            return;
+        }
+
+        const index = elements[0].index;
+        const label = chart.data.labels[index];
+
+        // Toggle filter
+        const current = chart._currentFilterLabel;
+        const newLabel = (current === label) ? null : label;
+        chart._currentFilterLabel = newLabel;
+
+        rows.forEach(row => {
+            if (!newLabel) {
+                row.style.display = "";
+            } else {
+                const val = (row.dataset[dataAttr] || "").trim();
+                if (val.toLowerCase() === String(label).trim().toLowerCase()) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        });
+    }
+
+    function makePie(canvasId, labels, values, rowSelector, dataAttr) {
+        const c = document.getElementById(canvasId);
+        if (!c || !labels || !labels.length) return null;
+
+        const ctx = c.getContext('2d');
+        return new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: [
+                        '#22c55e', '#3b82f6', '#eab308', '#f97316',
+                        '#a855f7', '#ef4444', '#38bdf8', '#0ea5e9'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#e5e7eb',
+                            font: {
+                                size: 16,
+                                family: 'Poppins, sans-serif',
+                                weight: '300'
+                            },
+                            padding: 16
+                        }
+                    },
+                    datalabels: {
+                        color: '#ffffff',
+                        font: {
+                            size: 16,
+                            family: 'Poppins, sans-serif',
+                            weight: '400'
+                        },
+                        formatter: function (value) {
+                            return value;
+                        }
+                    }
+                },
+                onClick: function (evt, elements) {
+                    if (!rowSelector || !dataAttr) return;
+                    handleChartClick(evt, elements, this, rowSelector, dataAttr);
+                }
+            }
+        });
+    }
+
+    function makeBar(canvasId, labels, values, rowSelector, dataAttr) {
+        const c = document.getElementById(canvasId);
+        if (!c || !labels || !labels.length) return null;
+
+        const ctx = c.getContext('2d');
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: '#3b82f6'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false,
+                        labels: {
+                            color: '#e5e7eb',
+                            font: {
+                                size: 18,
+                                family: 'Poppins, sans-serif',
+                                weight: '300'
+                            },
+                            padding: 16
+                        }
+                    },
+                    datalabels: {
+                        anchor: 'center',
+                        align: 'center',
+                        color: '#e5e7eb',
+                        font: {
+                            size: 14,
+                            family: 'Poppins, sans-serif',
+                            weight: '400'
+                        },
+                        formatter: function (value) {
+                            return value;
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#e5e7eb',
+                            font: { size: 14, family: 'Poppins, sans-serif' }
+                        },
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#e5e7eb',
+                            precision: 0,
+                            font: { size: 10, family: 'Poppins, sans-serif' }
+                        },
+                        grid: { color: '#1f2937' }
+                    }
+                },
+                onClick: function (evt, elements) {
+                    if (!rowSelector || !dataAttr) return;
+                    handleChartClick(evt, elements, this, rowSelector, dataAttr);
+                }
+            }
+        });
+    }
+
+    // ====== SERVICE REQUEST CHARTS ======
+    const srStatusLabels = {{ sr_status_labels|default:"[]"|safe }};
+    const srStatusValues = {{ sr_status_values|default:"[]"|safe }};
+
+    // pie (status) → filters by data-status on .sr-row
+    window.srPieChart = makePie(
+        'srStatusChart',
+        srStatusLabels,
+        srStatusValues,
+        '.sr-row',
+        'status'
+    );
+
+    // bar (Assigned To counts table) → filters by data-assigned on .sr-row
+    const srRows = Array.from(document.querySelectorAll('.sr-row')) || [];
+    const assignedCounts = {};
+    srRows.forEach(row => {
+        const ass = (row.dataset.assigned || 'UNASSIGNED').trim() || 'UNASSIGNED';
+        assignedCounts[ass] = (assignedCounts[ass] || 0) + 1;
+    });
+    const srAssignedLabels = Object.keys(assignedCounts);
+    const srAssignedValues = srAssignedLabels.map(k => assignedCounts[k]);
+
+    window.srBarChart = makeBar(
+        'srStatusBar',
+        srAssignedLabels,
+        srAssignedValues,
+        '.sr-row',
+        'assigned'
+    );
+
+    // ====== SPARE QTN CHARTS ======
+    const spRows = Array.from(document.querySelectorAll('.sp-row')) || [];
+    const spStatusCounts   = {};
+    const spCategoryCounts = {};
+
+    spRows.forEach(row => {
+        const st  = (row.dataset.status   || 'UNKNOWN').trim() || 'UNKNOWN';
+        const cat = (row.dataset.category || 'OTHER').trim()   || 'OTHER';
+        spStatusCounts[st]    = (spStatusCounts[st]    || 0) + 1;
+        spCategoryCounts[cat] = (spCategoryCounts[cat] || 0) + 1;
+    });
+
+    const spStatusLabelsArr   = Object.keys(spStatusCounts);
+    const spStatusValuesArr   = spStatusLabelsArr.map(k => spStatusCounts[k]);
+    const spCategoryLabelsArr = Object.keys(spCategoryCounts);
+    const spCategoryValuesArr = spCategoryLabelsArr.map(k => spCategoryCounts[k]);
+
+    // pie (status) → filters .sp-row by data-status
+    window.spPieChart  = makePie(
+        'spStatusChart',
+        spStatusLabelsArr,
+        spStatusValuesArr,
+        '.sp-row',
+        'status'
+    );
+
+    // bar (category) → filters .sp-row by data-category
+    window.spBarChart  = makeBar(
+        'spCategoryBar',
+        spCategoryLabelsArr,
+        spCategoryValuesArr,
+        '.sp-row',
+        'category'
+    );
+
+    // ====== LEADS CHARTS (Current Type + Enq For) ======
+    const leadRows = Array.from(document.querySelectorAll('.lead-row')) || [];
+    const leadCurrentCounts = {};
+    const leadEnqForCounts  = {};
+
+    leadRows.forEach(row => {
+        const ct  = (row.dataset.current || 'NA').trim() || 'NA';
+        const enq = (row.dataset.enqfor  || 'NA').trim() || 'NA';
+        leadCurrentCounts[ct] = (leadCurrentCounts[ct] || 0) + 1;
+        leadEnqForCounts[enq] = (leadEnqForCounts[enq]  || 0) + 1;
+    });
+
+    const leadCurrentLabels = Object.keys(leadCurrentCounts);
+    const leadCurrentValues = leadCurrentLabels.map(k => leadCurrentCounts[k]);
+    const leadEnqForLabels  = Object.keys(leadEnqForCounts);
+    const leadEnqForValues  = leadEnqForLabels.map(k => leadEnqForCounts[k]);
+
+    // pie (current type) → filters .lead-row by data-current
+    window.leadPieChart = makePie(
+        'leadStatusChart',
+        leadCurrentLabels,
+        leadCurrentValues,
+        '.lead-row',
+        'current'
+    );
+
+    // bar (Enq For) → filters .lead-row by data-enqfor
+    window.leadBarChart = makeBar(
+        'leadStatusBar',
+        leadEnqForLabels,
+        leadEnqForValues,
+        '.lead-row',
+        'enqfor'
+    );
+
+    // Scorecards – unique counts
+    const ctCountEl  = document.getElementById('leadCurrentTypeCount');
+    const enqCountEl = document.getElementById('leadEnqForCount');
+    if (ctCountEl)  ctCountEl.textContent  = leadCurrentLabels.length;
+    if (enqCountEl) enqCountEl.textContent = leadEnqForLabels.length;
+
+    const dfStatusLabels = {{ df_status_labels|default:"[]"|safe }};
+    const dfStatusValues = {{ df_status_values|default:"[]"|safe }};
+    const dfTypeLabels   = {{ df_type_labels|default:"[]"|safe }};
+    const dfTypeValues   = {{ df_type_values|default:"[]"|safe }};
+    const dfStageLabels  = {{ df_stage_labels|default:"[]"|safe }};
+    const dfStageValues  = {{ df_stage_values|default:"[]"|safe }};
+
+    // Pie: Plant Status -> filter by data-status on .df-row
+    window.dfStatusPie = makePie(
+        'dfStatusChart',
+        dfStatusLabels,
+        dfStatusValues,
+        '.df-row',
+        'status'
+    );
+
+    // Bar: Client Type -> filter by data-stage (client type) on .df-row
+    window.dfStageBar = makeBar(
+        'dfStageBar',
+        dfStageLabels,
+        dfStageValues,
+        '.df-row',
+        'stage'
+    );
+
+
+    // Bar: Follow Stage -> filter by data-stage on .df-row
+    window.dfStageBar = makeBar(
+        'dfStageBar',
+        dfStageLabels,
+        dfStageValues,
+        '.df-row',
+        'stage'
+    );
+
+
+    // ====== DOWNLOAD PDF (client-side, preview) ======
+    window.downloadDashboardPdf = async function () {
+        const { jsPDF } = window.jspdf;
+
+        // pura dashboard (header + cards + tables)
+        const dashboard = document.getElementById('dashboardPdfWrapper');
+        if (!dashboard) {
+            alert('Dashboard container not found.');
+            return;
+        }
+
+        // Light background for PDF
+        const oldBodyBg = document.body.style.backgroundColor;
+        document.body.style.backgroundColor = '#f9fafb';
+
+        // High resolution capture
+        const canvas = await html2canvas(dashboard, {
+            scale: 2,
+            useCORS: true
+        });
+        const imgData = canvas.toDataURL('image/png');
+
+        // A4 landscape PDF
+        const pdf = new jsPDF({
+            orientation: 'landscape',
+            unit: 'pt',
+            format: 'a4'
+        });
+
+        const pageWidth  = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+
+        const imgWidth  = pageWidth;
+        const imgHeight = canvas.height * imgWidth / canvas.width;
+
+        let heightLeft = imgHeight;
+        let position   = 0;
+
+        // First page
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        // Extra pages if needed (vertical scrolling dashboard)
+        while (heightLeft > 0) {
+            position = heightLeft * -1;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+        }
+
+        // Background reset
+        document.body.style.backgroundColor = oldBodyBg || '';
+
+        // Preview in new tab
+        const blob = pdf.output('blob');
+        const url = URL.createObjectURL(blob);
+        window.open(url);   // preview
+
+        
+    };
+});
+</script>
+
+{% endblock %}
