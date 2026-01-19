@@ -1,23 +1,25 @@
-# Secrets
-.env
-service_account.json
-credentials.json
-
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
 *.log
 
-# Django runtime
+# venv
+venv/
+.env
+.env.*
+
+# Django
+db.sqlite3
 media/
 staticfiles/
-db.sqlite3
 
-# OS / IDE
-.vscode/
-.idea/
+# Secrets
+credentials.json
+*.pem
+*.key
+
+# OS
 .DS_Store
-
-# Git
-.git/
+Thumbs.db

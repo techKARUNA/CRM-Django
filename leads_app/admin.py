@@ -2,6 +2,12 @@ from django.contrib import admin
 from django.contrib.auth.models import User
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import Team, ServiceCategory, UserProfile, Lead, Interaction, SpareQtnRequest, FollowupEntry
+from django.contrib import admin
+
+admin.site.site_header = "INDIAN ION EXCHANGE & CHEMICALS LTD ADMIN"
+admin.site.site_title = "IIECL Admin Panel"
+admin.site.index_title = "Welcome to IIECL Admin Dashboard"
+
 
 class UserProfileInline(admin.StackedInline):
     model = UserProfile

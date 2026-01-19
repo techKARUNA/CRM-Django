@@ -360,11 +360,6 @@
             </div>
         </div>
 
-        <!-- RIGHT: Logo -->
-        <div class="filter-logo">
-            <img src="{% static 'followup/logo.png' %}" alt="Followup Logo">
-        </div>
-
     </div>
     <!-- Followup Scorecard -->
     <div class="dark-card">
@@ -612,7 +607,7 @@
                     {% for sr in sr_rows %}
                     <tr class="sr-row"
                         data-status="{{ sr.status|upper }}"
-                        data-assigned="{{ sr.assigned_to.get_full_name|default:sr.assigned_to.username|default:'UNASSIGNED' }}">
+                        data-assigned="{% if sr.assigned_to %}{{ sr.assigned_to.get_full_name|default:sr.assigned_to.username }}{% else %}UNASSIGNED{% endif %}">
                         <!-- ENQNO (Lead se) -->
                         <td class="text-center">
                             {% if sr.lead %}

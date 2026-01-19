@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block branding %}
+<a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+  <img src="{% static 'admin/img/logo.png' %}"
+       alt="IIE Logo"
+       style="height:36px;width:auto;object-fit:contain;">
+  <div style="display:flex;flex-direction:column;line-height:1.1;">
+    <span style="font-size:14px;font-weight:700;color:#ffffff;letter-spacing:0.5px;">
+      INDIAN ION EXCHANGE &amp; CHEMICALS LTD
+    </span>
+    <span style="font-size:12px;font-weight:500;color:rgba(255,255,255,0.85);">
+      ADMIN PANEL
+    </span>
+  </div>
+</a>
+{% endblock %}

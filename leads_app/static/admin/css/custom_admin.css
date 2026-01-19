@@ -1,0 +1,50 @@
+/* Header color */
+#header {
+  background: #0f172a !important;
+}
+
+/* Branding block */
+.iie-brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+}
+
+.iie-logo{
+  height:36px;
+  width:auto;
+  display:block;
+}
+
+.iie-title{ line-height:1.1; }
+.iie-title-main{
+  font-size:14px;
+  font-weight:700;
+  color:#fff;
+  letter-spacing:.3px;
+}
+.iie-title-sub{
+  font-size:12px;
+  font-weight:500;
+  color:rgba(255,255,255,.85);
+}
+
+/* Login card look */
+.login #container{
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 12px 30px rgba(0,0,0,.12);
+}
+.login #header{
+  padding:16px 18px;
+}
+.login .form-row input{
+  border-radius:10px !important;
+  padding:10px 12px !important;
+}
+.login .submit-row input{
+  border-radius:10px !important;
+  padding:10px 14px !important;
+  font-weight:600 !important;
+}

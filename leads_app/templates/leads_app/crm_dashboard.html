@@ -371,6 +371,18 @@
                     QTN
                   </button>
 
+                  <button type="button"
+                          class="btn btn-sm btn-outline-dark mb-1 action-btn"
+                          data-bs-toggle="modal"
+                          data-bs-target="#priceIssueModal"
+                          data-lead-id="{{ lead.id }}"
+                          data-username="{{ request.user.username }}"
+                          data-enqno="{{ lead.enqno }}"
+                          data-name="{{ lead.client_name }}"
+                          data-station="{{ lead.station }}"
+                          data-state="{{ lead.state }}">
+                    Price Issue
+                  </button>
                 {% endif %}
               {% else %}
                 -
@@ -1225,6 +1237,14 @@
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
+
+  function openPriceIssueModal(leadId) {
+    const form = document.getElementById("priceIssueForm");
+    form.action = `/lead/${leadId}/escalate/`;   // same endpoint used by other escalate forms
+    const modal = new bootstrap.Modal(document.getElementById("priceIssueModal"));
+    modal.show();
+  }
+
 </script>
 
 <script>
@@ -1404,6 +1424,78 @@
       </div>
     </form>
 
+  </div>
+</div>
+
+<!-- Price Issue Modal -->
+<div class="modal fade" id="priceIssueModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <form id="priceIssueForm" method="post">
+        {% csrf_token %}
+
+        <div class="modal-header">
+          <h5 class="modal-title">Price Issue</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <input type="hidden" id="pi_lead_id" name="lead_id">
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Username</label>
+              <input type="text" class="form-control" id="pi_username" name="username" readonly>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Enq No.</label>
+              <input type="text" class="form-control" id="pi_enqno" name="enqno" readonly>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-control" id="pi_name" name="name" readonly>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Station</label>
+              <input type="text" class="form-control" id="pi_station" name="station" readonly>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">State</label>
+              <input type="text" class="form-control" id="pi_state" name="state" readonly>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label">Price *</label>
+              <input type="text" class="form-control" id="pi_price" name="price" required>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Issue *</label>
+              <textarea class="form-control" id="pi_issue" name="issue" rows="3" required></textarea>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Client Expectation *</label>
+              <textarea class="form-control" id="pi_expectation" name="client_expectation" rows="3" required></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-primary">Submit</button>
+        </div>
+
+      </form>
+
+    </div>
   </div>
 </div>
 
@@ -1673,6 +1765,37 @@ function downloadFollowupPDF() {
         });
 }
 </script>
+
+<script>
+  const priceIssueModal = document.getElementById('priceIssueModal');
+
+  priceIssueModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+
+    const leadId  = button.getAttribute('data-lead-id') || '';
+    const username= button.getAttribute('data-username') || '';
+    const enqno   = button.getAttribute('data-enqno') || '';
+    const name    = button.getAttribute('data-name') || '';
+    const station = button.getAttribute('data-station') || '';
+    const state   = button.getAttribute('data-state') || '';
+
+    document.getElementById('pi_lead_id').value  = leadId;
+    document.getElementById('pi_username').value = username;
+    document.getElementById('pi_enqno').value    = enqno;
+    document.getElementById('pi_name').value     = name;
+    document.getElementById('pi_station').value  = station;
+    document.getElementById('pi_state').value    = state;
+
+    // clear input boxes
+    document.getElementById('pi_price').value = '';
+    document.getElementById('pi_issue').value = '';
+    document.getElementById('pi_expectation').value = '';
+
+    // set POST endpoint
+    document.getElementById('priceIssueForm').action = `/lead/${leadId}/price-issue/`;
+  });
+</script>
+
 
 <style>
 html, body {

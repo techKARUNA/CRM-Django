@@ -45,6 +45,7 @@ def _parse_date(s):
 
 class Command(BaseCommand):
     help = "Sync Google Sheet (CLIENT DATA) into Lead table"
+    
 
     def handle(self, *args, **kwargs):
         if not SHEET_KEY:
