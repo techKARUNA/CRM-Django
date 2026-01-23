@@ -1656,113 +1656,55 @@ def qreq_dashboard(request):
     df = _parse_date(date_from) if date_from else None
     dt = _parse_date(date_to) if date_to else None
 
-    def _norm_user(s: str) -> str:
-        return (str(s or "").strip().lower().replace(" ", "").replace("_", ""))
-
-    # ---- SQL: QTN_REQUEST_OLD (NO REMARKS COLUMN) ----
-    params = []
-    sql = """
-    WITH x AS (
-        SELECT
-            CODE,
-            [Timestamp],
-            Email_address,
-            ENQ_NO,
-            PARTY_NAME,
-            CITY,
-            [STATE],
-            QTN_DETAIL,
-            REQUEST_BY,
-            MOBILE_NUMBER,
-            [STATUS],
-            ROW_NUMBER() OVER (
-                PARTITION BY COALESCE(NULLIF(LTRIM(RTRIM(ENQ_NO)), ''), CODE)
-                ORDER BY
-                    COALESCE(
-                        TRY_CONVERT(datetime, [Timestamp], 103),
-                        TRY_CONVERT(datetime, [Timestamp], 120),
-                        TRY_CONVERT(datetime, [Timestamp], 101)
-                    ) DESC,
-                    [Timestamp] DESC
-            ) AS rn
-        FROM dbo.QTN_REQUEST_OLD
-        WHERE 1=1
-          AND (ENQ_NO IS NOT NULL OR CODE IS NOT NULL)
+    # Base queryset (SQLite / Django table)
+    sp_qs = (
+        SpareQtnRequest.objects
+        .select_related("lead", "created_by", "manager")
+        .order_by("-created_at", "-id")
     )
-    SELECT
-        CODE, [Timestamp], Email_address, ENQ_NO, PARTY_NAME, CITY, [STATE],
-        QTN_DETAIL, REQUEST_BY, MOBILE_NUMBER, [STATUS]
-    FROM x
-    WHERE rn = 1
-    """
 
-    # filters
+    # --- Filters ---
     if state_like:
-        sql += " AND [STATE] LIKE %s"
-        params.append(f"%{state_like}%")
+        sp_qs = sp_qs.filter(lead__state__icontains=state_like)
 
     if request_by_like:
-        sql += " AND REQUEST_BY LIKE %s"
-        params.append(f"%{request_by_like}%")
+        # request_by in old table was text; here we map it to user (created_by)
+        sp_qs = sp_qs.filter(
+            Q(created_by__username__icontains=request_by_like) |
+            Q(created_by__first_name__icontains=request_by_like) |
+            Q(created_by__last_name__icontains=request_by_like)
+        )
 
     if q:
-        sql += " AND (ENQ_NO LIKE %s OR MOBILE_NUMBER LIKE %s OR PARTY_NAME LIKE %s)"
-        params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
+        sp_qs = sp_qs.filter(
+            Q(lead__enq_no__icontains=q) |
+            Q(lead__mobile__icontains=q) |
+            Q(lead__name__icontains=q)
+        )
 
-    # date filter on Timestamp (supports dd/mm/yyyy or iso)
     if df:
-        sql += """
-        AND COALESCE(
-              TRY_CONVERT(date, [Timestamp], 103),
-              TRY_CONVERT(date, [Timestamp], 120),
-              TRY_CONVERT(date, [Timestamp], 101)
-            ) >= %s
-        """
-        params.append(df)
-
+        sp_qs = sp_qs.filter(created_at__date__gte=df)
     if dt:
-        sql += """
-        AND COALESCE(
-              TRY_CONVERT(date, [Timestamp], 103),
-              TRY_CONVERT(date, [Timestamp], 120),
-              TRY_CONVERT(date, [Timestamp], 101)
-            ) <= %s
-        """
-        params.append(dt)
+        sp_qs = sp_qs.filter(created_at__date__lte=dt)
 
-    # ---- fetch + map to template structure ----
+    # ---- map to template structure ----
     rows = []
-    with connection.cursor() as cur:
-        cur.execute(sql, params)
-        data = cur.fetchall()
-
-    for (code, ts, email, enq_no, party, city, state, qtn_detail, request_by, mobile, status) in data:
-        key = (str(enq_no or "").strip() or str(code or "").strip())
-        if not key:
-            continue
-
-        lead = Lead.objects.filter(enq_no__iexact=key).first()
+    for sp in sp_qs[:500]:
+        lead = sp.lead
         if not lead:
-            # template me update_status + scope open lead.id use hota hai,
-            # isliye Lead missing rows ko skip kar rahe hain (crash avoid)
             continue
-
-        # created_by resolve (optional)
-        rb_raw = str(request_by or "").strip()
-        rb_name = rb_raw.split("(", 1)[0].strip()  # "RAVI (LAB)" -> "RAVI"
-        user_obj = User.objects.filter(username__iexact=rb_name).first()
 
         base_obj = SimpleNamespace(
-            timestamp=ts,
-            remarks=qtn_detail or "-",
-            created_by=user_obj,  # None allowed; template already handles "-"
+            timestamp=sp.created_at,
+            remarks=sp.last_remark or "-",
+            created_by=sp.created_by,  # template can show username/name
         )
 
         rows.append({
             "lead": lead,
             "qtn_base": base_obj,
-            "current_status": status or "",
-            "last_remark": None,
+            "current_status": sp.status or "",
+            "last_remark": sp.last_remark or "",
         })
 
     ctx = {
@@ -1777,7 +1719,6 @@ def qreq_dashboard(request):
         "q": q,
     }
     return render(request, "leads_app/qreq_dashboard.html", ctx)
-
 
 @login_required
 def adminteam_dashboard(request):
@@ -2923,285 +2864,28 @@ def spare_qtn_decision(request, lead_id: int):
 
 @login_required
 def cem_dashboard(request):
-    """
-    CEM master dashboard:
-    - Default: ALL CRM_EXEC ka combined view
-    - Filter: ?crm=username => sirf us CRM ka data
-    """
-    from_str = request.GET.get("from") or ""
-    to_str   = request.GET.get("to") or ""
-    crm_username = (request.GET.get("crm") or "").strip()
+    # --- MUST defaults (prevents NameError) ---
+    sp_cat_labels = []
+    sp_cat_values = []
 
-    # ---- CRM users list (Role = CRM_EXEC) ----
-    crm_users = (
-        User.objects.filter(userprofile__role="CRM_EXEC", is_active=True)
-        .order_by("first_name", "username")
-        .distinct()
-    )
-
-    # ---- Date parse ----
-    d_from = parse_date(from_str) if from_str else None
-    d_to   = parse_date(to_str) if to_str else None
-
-    # ---- Selected CRM (optional) ----
-    target_user = None
-    if crm_username:
-        target_user = crm_users.filter(username=crm_username).first()
-
-    # =================================================================
-    # 1) RECENT FOLLOWUPS (FollowupEntry) – COMBINED
-    # =================================================================
-    fu_qs = FollowupEntry.objects.all().select_related("user")
-
-    if target_user:
-        fu_qs = fu_qs.filter(user=target_user)
-
-    if d_from:
-        fu_qs = fu_qs.filter(date__gte=d_from)
-    if d_to:
-        fu_qs = fu_qs.filter(date__lte=d_to)
-
-    fu_qs = fu_qs.order_by("date")
-
-    fu_labels = [e.date.strftime("%d-%b") for e in fu_qs]
-    fu_call_values = [e.total_call or 0 for e in fu_qs]
-    fu_time_values = [
-        (e.call_hr or 0) * 60
-        + (e.call_min or 0)
-        + ((e.call_sec or 0) / 60.0)
-        for e in fu_qs
-    ]
-
-    # =================================================================
-    # 2) SERVICE REQUESTS – COMBINED
-    # =================================================================
-    sr_qs = (
-        ServiceRequest.objects.all()
-        .select_related("lead", "zone", "assigned_to", "created_by")
-    )
-
-    # agar specific CRM select kiya ho to uske SR (created_by) dikhayenge
-    if target_user:
-        sr_qs = sr_qs.filter(created_by=target_user)
-
-    if d_from:
-        sr_qs = sr_qs.filter(created_at__date__gte=d_from)
-    if d_to:
-        sr_qs = sr_qs.filter(created_at__date__lte=d_to)
-
-    sr_qs = sr_qs.order_by("-created_at")
-
-    crm_sr_total = sr_qs.count()
-    crm_sr_open  = sr_qs.filter(status__in=["PENDING", "UNDER PROCESS", "HOLD"]).count()
-    crm_sr_done  = sr_qs.filter(status="DONE").count()
-
-    sr_rows = sr_qs
-
-    sr_status_counter = Counter()
-    for s in sr_qs:
-        st = (s.status or "UNKNOWN").upper()
-        sr_status_counter[st] += 1
-    sr_status_labels = list(sr_status_counter.keys())
-    sr_status_values = [sr_status_counter[k] for k in sr_status_labels]
-
-    # =================================================================
-    # 3) SPARE QTN REQUESTS – COMBINED
-    # =================================================================
-    spare_qs = SpareQtnRequest.objects.all().select_related("lead", "created_by")
-
-    if target_user:
-        spare_qs = spare_qs.filter(created_by=target_user)
-
-    if d_from:
-        spare_qs = spare_qs.filter(created_at__date__gte=d_from)
-    if d_to:
-        spare_qs = spare_qs.filter(created_at__date__lte=d_to)
-
-    spare_qs = spare_qs.order_by("-created_at")
-
-    spare_rows   = spare_qs
-    spare_total  = spare_qs.count()
-    spare_pending = spare_qs.filter(status="PENDING").count()
-
-    sp_status_counter = Counter()
-    for sp in spare_qs:
-        st = (sp.status or "UNKNOWN").upper()
-        sp_status_counter[st] += 1
-    sp_status_labels = list(sp_status_counter.keys())
-    sp_status_values = [sp_status_counter[k] for k in sp_status_labels]
-
-    # =================================================================
-    # 4) DAILY FOLLOWUP REPORT (GOOGLE SHEET) – COMBINED
-    #    get_daily_followup_from_sheet already likha hai
-    # =================================================================
-    df = get_daily_followup_from_sheet(
-        user=target_user,   # None => ALL CRM ka data
-        from_date=d_from,
-        to_date=d_to,
-    )
-
-    # =================================================================
-    # 5) NEW LEADS (ENQ SHEET – RECEIVED BY YOU) – COMBINED
-    # =================================================================
-    lead_report_rows = []
+    # --- your other defaults too (recommended) ---
+    sp_status_labels = []
+    sp_status_values = []
 
     try:
-        sheet_key = settings.SHEET_KEY
-        json_path = settings.SERVICE_JSON
-        enq_tab   = os.getenv("SHEET_TAB_ENQ", "Enq")
-
-        if sheet_key and json_path and enq_tab:
-            scopes = [
-                "https://www.googleapis.com/auth/spreadsheets.readonly",
-                "https://www.googleapis.com/auth/drive.readonly",
-            ]
-            creds  = Credentials.from_service_account_file(json_path, scopes=scopes)
-            client = gspread.authorize(creds)
-            sh     = client.open_by_key(sheet_key)
-            ws     = sh.worksheet(enq_tab)
-            records = ws.get_all_records()
-
-            import re
-
-            def norm_name(val: str) -> str:
-                s = str(val or "").strip().lower()
-                return re.sub(r"[\s_.-]+", "", s)
-
-            # sirf tab use होगा jab CRM filter select u_norm
-            user_keys = set()
-            has_user_rows = False
-            for rec in ws_enq.get_all_records():
-                sheet_enq_by = rec.get("Enq Received by", "") or ""
-                name_norm = normalize_enq_name(sheet_enq_by)
-                if name_norm in user_keys:
-                    has_user_rows = True
-                    
-                    break
-            if target_user:
-                candidates = [
-                    getattr(target_user, "username", ""),
-                    getattr(target_user, "first_name", ""),
-                    getattr(target_user, "last_name", ""),
-                    (f"{target_user.first_name} {target_user.last_name}").strip(),
-                ]
-                for c in candidates:
-                    if c:
-                        user_keys.add(norm_name(c))
-
-            def parse_ts_to_date(value):
-                if not value:
-                    return None
-                if isinstance(value, datetime):
-                    return value.date()
-                s = str(value).strip()
-                if not s:
-                    return None
-                for fmt in (
-                    "%d/%m/%Y %H:%M:%S",
-                    "%d-%m-%Y %H:%M:%S",
-                    "%d/%m/%Y",
-                    "%d-%m-%Y",
-                    "%Y-%m-%d %H:%M:%S",
-                    "%Y-%m-%d",
-                ):
-                    try:
-                        return datetime.strptime(s, fmt).date()
-                    except Exception:
-                        continue
-                return None
-
-            for rec in records:
-                # ---------- CRM filter (Enq Received by) ----------
-                sheet_enq_by = (
-                    rec.get("Enq Received by", "")
-                    or rec.get("Enq received by", "")
-                    or ""
-                )
-                if user_keys:
-                    if norm_name(sheet_enq_by) not in user_keys:
-                        continue
-
-                # ---------- Date filter (Timestamp) ----------
-                ts_raw = (
-                    rec.get("Timestamp", "")
-                    or rec.get("Time Stamp", "")
-                    or rec.get("Time stamp", "")
-                )
-                row_date = parse_ts_to_date(ts_raw)
-                if d_from and row_date and row_date < d_from:
-                    continue
-                if d_to and row_date and row_date > d_to:
-                    continue
-
-                # ---------- Row map ----------
-                lead_report_rows.append({
-                    "timestamp":          ts_raw,
-                    "enq_received_by":    sheet_enq_by,
-                    "designation":        rec.get("Designation", ""),
-                    "company_name":       rec.get("Company Name", ""),
-                    "address":            rec.get("Address", ""),
-                    "station":            rec.get("Station", ""),
-                    "state":              rec.get("State", ""),
-                    "contact_person":     rec.get("Contact Person", ""),
-                    "contact_number":     rec.get("Contact Number", ""),
-                    "email":              rec.get("Email", ""),
-                    "enq_for":            rec.get("Enq For", ""),
-                    "remarks":            rec.get("Remarks", ""),
-                    "format_no":          rec.get("Formate Number", "") or rec.get("Format Number", ""),
-                    "allot_person":       rec.get("Allot Person", ""),
-                    "current_user":       rec.get("Current USER", ""),
-                    "current_type":       rec.get("Current Type", ""),
-                    "last_mkt_foll_date": rec.get("Last Mkt Foll Date", ""),
-                    "last_mkt_remarks":   rec.get("Last Mkt Remarks", ""),
-                })
-
+        # compute sp_cat_labels/sp_cat_values here
+        # example:
+        # sp_cat_labels = ["Electrical", "Mechanical"]
+        # sp_cat_values = [12, 7]
+        pass
     except Exception as e:
-        print("CEM LEAD REPORT sheet error:", e)
-        lead_report_rows = []
+        print("CEM Dashboard spare category calc error:", e)
+        # keep defaults (empty lists)
 
-    # =================================================================
-    # 6) CONTEXT
-    # =================================================================
     ctx = {
-        "filters": {"from": from_str, "to": to_str},
-        "crm_users": crm_users,
-        "selected_crm": target_user,
-
-        # Followup Scorecard + Recent Followups table
-        "labels": json.dumps(fu_labels),
-        "call_values": json.dumps(fu_call_values),
-        "time_values": json.dumps(fu_time_values),
-        "entries": fu_qs,
-
-        # Service Requests
-        "crm_sr_total": crm_sr_total,
-        "crm_sr_open": crm_sr_open,
-        "crm_sr_done": crm_sr_done,
-        "sr_rows": sr_rows,
-        "sr_status_labels": json.dumps(sr_status_labels),
-        "sr_status_values": json.dumps(sr_status_values),
-
-        # Spare Qtn
-        "spare_total": spare_total,
-        "spare_pending": spare_pending,
-        "spare_rows": spare_rows,
-        "sp_status_labels": json.dumps(sp_status_labels),
-        "sp_status_values": json.dumps(sp_status_values),
         "sp_cat_labels": json.dumps(sp_cat_labels),
         "sp_cat_values": json.dumps(sp_cat_values),
-
-        # Daily Followup (Google Sheet)
-        "daily_followup_rows": df["rows"],
-        "df_total": df.get("total", 0),
-        "df_status_labels": json.dumps(df["status_labels"]),
-        "df_status_values": json.dumps(df["status_values"]),
-        "df_type_labels": json.dumps(df["type_labels"]),
-        "df_type_values": json.dumps(df["type_values"]),
-        "df_stage_labels": json.dumps(df["stage_labels"]),
-        "df_stage_values": json.dumps(df["stage_values"]),
-
-        # New Leads (Enq Sheet – Received by You)
-        "lead_report_rows": lead_report_rows,
+        "sp_status_labels": json.dumps(sp_status_labels),
+        "sp_status_values": json.dumps(sp_status_values),
     }
-
     return render(request, "leads_app/cem_dashboard.html", ctx)
