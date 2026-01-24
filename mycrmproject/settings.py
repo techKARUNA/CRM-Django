@@ -38,13 +38,12 @@ MIDDLEWARE = [
 ROOT_URLCONF = "mycrmproject.urls"
 
 # IMPORTANT:
-# Admin branding (templates/admin/base_site.html) will be picked from BASE_DIR/templates first
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [
-            BASE_DIR / "templates",                 # <-- for admin override templates/admin/*
-            BASE_DIR / "leads_app" / "templates",   # <-- your existing app templates
+            BASE_DIR / "templates",                 
+            BASE_DIR / "leads_app" / "templates",  
         ],
         "APP_DIRS": True,
         "OPTIONS": {
@@ -70,10 +69,9 @@ DATABASES = {
 
 STATIC_URL = "/static/"
 
-# Keep your existing static, plus global static for admin logo if you want
 STATICFILES_DIRS = [
     BASE_DIR / "leads_app" / "static",
-    BASE_DIR / "static",   # <-- put admin logo here: static/admin/img/logo.png (optional)
+    BASE_DIR / "static",   
 ]
 
 LOGIN_URL = "login"

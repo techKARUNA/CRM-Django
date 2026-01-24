@@ -82,12 +82,10 @@ def _parse_date(s):
     if not s:
         return None
 
-    # Try Django ISO parser first (YYYY-MM-DD)
     d = parse_date(s)
     if d:
         return d
 
-    # Try common Indian formats
     for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y"):
         try:
             return datetime.strptime(s, fmt).date()
@@ -350,13 +348,11 @@ def get_daily_followup_from_sheet(user=None, from_date=None, to_date=None):
                 "stage_values": [],
             }
 
-        # -------- charts के counter सिर्फ filtered rows पर --------
-        c_status = Counter()   # Plant Status
-        c_type = Counter()     # Follow Type (reference)
-        c_stage = Counter()    # Client Type
+        c_status = Counter()   
+        c_type = Counter()     
+        c_stage = Counter()   
 
         for r in filtered:
-            # Plant Status (column may be "Plant_Status" or "Plant Status")
             plant_status = str(
                 r.get("Plant_Status")
                 or r.get("Plant Status")
@@ -364,11 +360,9 @@ def get_daily_followup_from_sheet(user=None, from_date=None, to_date=None):
             )
             c_status[plant_status] += 1
 
-            # Follow Type (existing column)
             follow_type = str(r.get("FollowType") or "NA")
             c_type[follow_type] += 1
 
-            # Client Type (column may be "Client_Type" or "Client Type")
             client_type = str(
                 r.get("Client_Type")
                 or r.get("Client Type")
@@ -640,7 +634,6 @@ def crm_dashboard(request):
         if dt:
             sp_map[row["lead_id"]] = dt.date()
 
-    # Har lead ke liye final text ready karo
     for l in page_leads:
         parts = []
 
@@ -876,7 +869,6 @@ def crm_dashboard(request):
                     user_keys.add(full_name.lower())
 
                 def normalize_enq_name(raw):
-                    """'RITIKA (CRM)' -> 'ritika' """
                     if not raw:
                         return ""
                     name_part = str(raw).split("(", 1)[0]
@@ -913,7 +905,6 @@ def crm_dashboard(request):
                     except Exception:
                         return None
 
-                # पहले check करें sheet में current user के नाम से कोई row है या नहीं
                 has_user_rows = False
                 if user_keys:
                     for rec in records:
@@ -930,7 +921,6 @@ def crm_dashboard(request):
                     sheet_enq_by = rec.get("Enq Received by", "") or ""
                     name_norm = normalize_enq_name(sheet_enq_by)
 
-                    # user-wise filter सिर्फ तब जब has_user_rows True हो
                     if has_user_rows and user_keys and name_norm not in user_keys:
                         continue
 
@@ -1154,7 +1144,6 @@ def sm_dashboard(request):
     d_from = _parse_date(from_str)
     d_to   = _parse_date(to_str)
 
-    # base date per lead (disp_date > enq_date > created_at > today)
     def pick_base_date(lead):
         if getattr(lead, "disp_date", None):
             return lead.disp_date
@@ -1668,7 +1657,6 @@ def qreq_dashboard(request):
         sp_qs = sp_qs.filter(lead__state__icontains=state_like)
 
     if request_by_like:
-        # request_by in old table was text; here we map it to user (created_by)
         sp_qs = sp_qs.filter(
             Q(created_by__username__icontains=request_by_like) |
             Q(created_by__first_name__icontains=request_by_like) |
@@ -1697,7 +1685,7 @@ def qreq_dashboard(request):
         base_obj = SimpleNamespace(
             timestamp=sp.created_at,
             remarks=sp.last_remark or "-",
-            created_by=sp.created_by,  # template can show username/name
+            created_by=sp.created_by,  
         )
 
         rows.append({
@@ -1949,12 +1937,10 @@ def adminteam_dashboard(request):
 
 @login_required
 def export_new_enq_excel(request):
-    # सिर्फ Admin Team को allow
     prof = UserProfile.objects.filter(user=request.user).first()
     if not prof or prof.role != "ADMIN_TEAM":
         return HttpResponseForbidden("Not allowed")
 
-    # वही base queryset जो adminteam_dashboard में new_enq के लिए है
     qs = Lead.objects.filter(status="ADMIN_NEW_ENQ").prefetch_related(
         Prefetch(
             "interactions",
@@ -1987,7 +1973,7 @@ def export_new_enq_excel(request):
     for l in leads:
         inters = list(l.interactions.all())
 
-        # -------- NEW_ENQ details (same logic जैसा dashboard में है) ----------
+        # -------- NEW_ENQ details ----------
         last_new = None
         for it in reversed(inters):
             txt = (it.remarks or "").strip()
@@ -2096,7 +2082,7 @@ def export_new_enq_excel(request):
             ]
         )
 
-    # -------- CSV response (Excel में open हो जाएगा) ----------
+    # -------- CSV response ----------
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="new_enquiry_leads.csv"'
 
@@ -2163,7 +2149,6 @@ def create_spare_qtn(request, lead_id: int):
 def followup_entry(request):
     
     if request.method == "POST":
-        # new f_* names (form se) + old names as fallback
         date_str = request.POST.get("f_date") or request.POST.get("follow_date")
 
         total_call = _to_int(
@@ -2238,7 +2223,6 @@ def followup_dashboard(request):
     d_from = _parse_date(from_str) if from_str else None
     d_to   = _parse_date(to_str) if to_str else None
 
-    # if user entered invalid format, ignore filter instead of making everything blank
     if from_str and not d_from:
         print("DEBUG: invalid FROM date:", from_str)
     if to_str and not d_to:
@@ -2389,7 +2373,7 @@ def followup_dashboard(request):
             cols = [c[0] for c in cursor.description]
             rows = cursor.fetchall()
 
-        # column candidates (table me jo ho, woh auto pick hoga)
+        # column candidates 
         user_cols = ["CRM_NAME", "crm_name", "USERNAME", "username", "USER", "user", "CREATED_BY", "created_by", "BY", "by"]
         date_cols = ["QTN_DATE", "qtn_date", "DATE", "date", "CREATED_AT", "created_at", "Timestamp", "timestamp"]
         enq_cols  = ["ENQNO", "enqno", "ENQ_NO", "enq_no", "CODE", "code", "FORMAT_NO", "format_no", "FORMATE_NO", "Formate Number"]
@@ -2413,14 +2397,14 @@ def followup_dashboard(request):
         for r in rows:
             rec = dict(zip(cols, r))
 
-            # user match (agar user column exist hi nahi, to skip)
+            # user match 
             raw_user = rec.get(c_user) if c_user else ""
             raw_user_norm = _norm_user(raw_user)
             if user_keys_norm and raw_user_norm:
                 if not (raw_user_norm in user_keys_norm or any(k in raw_user_norm for k in user_keys_norm)):
                     continue
 
-            # date filter (sirf tab jab from/to selected ho)
+            # date filter 
             row_date = _parse_any_date(rec.get(c_date) if c_date else None)
             if request.GET.get("from") and d_from and row_date and row_date < d_from:
                 continue
@@ -2473,7 +2457,7 @@ def followup_dashboard(request):
 
     print("DEBUG SPARE username:", request.user.username, "u_norm:", u_norm, "spare_total:", spare_total)
 
-    # IMPORTANT: empty case fallback (yehi missing tha -> NameError/blank)
+    # IMPORTANT: empty case fallback 
     if not sp_status_labels:
         sp_status_labels = ["No Spare"]
         sp_status_values = [0]
@@ -2706,7 +2690,7 @@ def followup_pdf(request):
     from_str = request.POST.get("from") or ""
     to_str   = request.POST.get("to") or ""
 
-    # ===== FOLLOWUP ENTRIES (same logic as dashboard view) =====
+    # ===== FOLLOWUP ENTRIES =====
     entries_qs = FollowupEntry.objects.filter(user=request.user)
     if from_str:
         entries_qs = entries_qs.filter(date__gte=from_str)
@@ -2722,9 +2706,7 @@ def followup_pdf(request):
     ]
 
     # ===== SERVICE REQUEST / LEAD / SPARE DATA =====
-    # Yahan wohi queries likho jo aap followup_dashboard view me use kar rahe ho.
-    # Example (apne models/filters ke hisab se adjust karo):
-
+    
     sr_rows = ServiceRequest.objects.filter(created_by=request.user)
     if from_str:
         sr_rows = sr_rows.filter(created_at__date__gte=from_str)
@@ -2744,10 +2726,9 @@ def followup_pdf(request):
     spare_total   = spare_rows.count()
     spare_pending = spare_rows.filter(status="PENDING").count()
 
-    # lead_report_rows, etc. – yahan bhi same tarah se le aao
-    # from_str / to_str ke hisab se jo bhi aap dashboard me kar rahe ho
+    
 
-    # ===== CHART IMAGES (base64) – form se aa rahi hain =====
+    # ===== CHART IMAGES (base64) =====
     sr_pie   = request.POST.get("sr_pie")   or ""
     sr_bar   = request.POST.get("sr_bar")   or ""
     sp_pie   = request.POST.get("sp_pie")   or ""
@@ -2771,7 +2752,6 @@ def followup_pdf(request):
         "spare_total": spare_total,
         "spare_pending": spare_pending,
 
-        # lead_report_rows, etc. bhi yahan add karo
 
         # charts base64
         "sr_pie": sr_pie,
@@ -2784,7 +2764,6 @@ def followup_pdf(request):
     html_string = render_to_string("followup_pdf.html", context)
 
     response = HttpResponse(content_type="application/pdf")
-    # inline → browser me preview open hoga
     response["Content-Disposition"] = 'inline; filename="followup-dashboard.pdf"'
 
     HTML(string=html_string, base_url=request.build_absolute_uri()).write_pdf(response)
@@ -2868,19 +2847,14 @@ def cem_dashboard(request):
     sp_cat_labels = []
     sp_cat_values = []
 
-    # --- your other defaults too (recommended) ---
     sp_status_labels = []
     sp_status_values = []
 
     try:
-        # compute sp_cat_labels/sp_cat_values here
-        # example:
-        # sp_cat_labels = ["Electrical", "Mechanical"]
-        # sp_cat_values = [12, 7]
+        
         pass
     except Exception as e:
         print("CEM Dashboard spare category calc error:", e)
-        # keep defaults (empty lists)
 
     ctx = {
         "sp_cat_labels": json.dumps(sp_cat_labels),
