@@ -28,10 +28,26 @@ A role-based CRM and analytics web application built in **Django** to demonstrat
 - **Frontend:** Django Templates + HTML/CSS/JS
 
 ## Screenshots
-Add screenshots in `/screenshots` and update the links below:
-- `screenshots/main-dashboard.png`
-- `screenshots/service-requests.png`
-- `screenshots/qtn-dashboard.png`
+
+### Main CRM Dashboard
+![CRM Dashboard](screenshots/crmpg.png)
+![CRM Dashboard](screenshots/crmpg2.png)
+![CRM Dashboard](screenshots/crmpg3.png)
+![CRM Dashboard](screenshots/crmreport.png)
+![CRM Dashboard](screenshots/crmreport2.png)
+![CRM Dashboard](screenshots/crmreport3.png)
+
+### Service Request Status
+![Service Requests](screenshots/servicepg.png)
+
+### Spare Quotation Dashboard
+![Spare Qtn Req](screenshots/qtnpg.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/adminlogin.png)
+![Admin Dashboard](screenshots/adminpg.png)
+![Admin Dashboard](screenshots/adminteampg.png)
+![Admin Dashboard](screenshots/loginpg.png)
 
 ## Run Locally (Demo)
 ```bash
